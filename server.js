@@ -64,7 +64,7 @@ app.use((q,r,next)=>q.admin||q.link?next():r.sendStatus(401))
 AI.install(app,{db,save,log,random,archived})
 app.get('/data',(q,r)=>{
 let cs=db.cases.filter(c=>q.admin||c.id===q.link.id).map(c=>{
-const review=B.inspect(c)
+const review=B.inspect(c,{aliases:db.aliases||[]})
 if(q.admin)return {...c,...review,identity:AI.pack(c,db),fields:B.form(c.type)}
 return {id:c.id,type:c.type,step:c.step,client:c.client,mode:c.mode,port:c.port,customs:c.customs,logistics:c.logistics,status:review.status,docs:c.docs.map((d,index)=>({name:d.name,file:!!d.file,office:d.office,requestNote:d.requestNote,index})).filter(d=>!d.office||q.link.mode==='scan')}})
 r.json({cases:cs,rules:B.rules,models:types,types:Object.keys(types),mode:q.link?.mode})})
@@ -124,7 +124,7 @@ if(op==='revoke'){for(let [k,v] of Object.entries(db.links))if(v.id===c.id)delet
 if(op==='approve'){
 if(c.docs.some(d=>!d.file))return r.status(409).send('Pièces manquantes')
 let reason=String(q.body.reason||'').trim().slice(0,220)
-if(B.inspect(c).alerts.length&&!reason)return r.status(409).send('Justification requise pour les écarts')
+if(B.inspect(c,{aliases:db.aliases||[]}).alerts.length&&!reason)return r.status(409).send('Justification requise pour les écarts')
 c.done=true;log(c,'Contrôle interne validé '+reason)}
 if(op==='request'&&c.docs[q.body.index]){let d=c.docs[q.body.index];if(d.file)d.versions=[...(d.versions||[]),d.file]
 for(const key of ['file','vin','values','hash','warnings','evidence','corrections'])delete d[key]

@@ -36,35 +36,109 @@ for(let [k,re] of Object.entries(patterns)){let m=s.match(re);if(!m)continue
 if(m[2]){let val=Number(m[1].replaceAll(' ','').replace(',','.'));if(Number.isFinite(val))o[k]=val*(m[2][0]==='T'?1000:1)}
 else o[k]=m[1]}
 return o}
-function inspect(c){
-let v=c.info||{},alerts=[],deadlines=[],found={},seen=new Set()
-for(let [i,d] of c.docs.entries()){
-if(!d.file)continue
-if(d.hash&&seen.has(d.hash))alerts.push('Doublon exact · '+d.name)
+// Contrôle d’un dossier. Chaque constat a un niveau :
+// critical = écart à justifier · check = à vérifier à la main · info = cohérence confirmée.
+const M=require('./match'),G=require('./goods')
+const COMMERCIAL=/^(Facture commerciale|Liste de colisage|Connaissement|Lettre de|Document de transport|Bordereau)/
+const TRANSPORT=/^(Connaissement|Lettre de|Document de transport|Bordereau)/
+const EXPECT=[[/^Facture commerciale/,['montant']],[/^Liste de colisage/,['colis','brut']],[TRANSPORT,['colis','brut']]]
+const LABEL={colis:'colis',brut:'poids brut',net:'poids net',montant:'montant',quantité:'quantité'}
+const UNIT={brut:' kg',net:' kg'}
+const cos=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0)
+const fmt=n=>Number(n).toLocaleString('fr-FR')
+function inspect(c,opt={}){
+let v=c.info||{},F=[],deadlines=[],seen=new Set(),equivalent={},aliases=opt.aliases||[]
+const add=(level,text,more={})=>{if(!F.some(f=>f.text===text))F.push({level,text,...more})}
+const A=require('./intelligence'),docs=c.docs.filter(d=>d.file),vehicle=c.type==='Import véhicule'
+const found={}
+for(let d of docs){
+if(d.hash&&seen.has(d.hash))add('critical','Doublon exact · '+d.name)
 if(d.hash)seen.add(d.hash)
 let vals=d.values||{}
-const A=require('./intelligence')
-if(vals.client&&A.nameKey(vals.client)!==A.nameKey(c.client))alerts.push('Client à vérifier · '+d.name+' · '+vals.client)
-if(vals.NIF&&v.nif&&vals.NIF!==v.nif)alerts.push('NIF différent · '+d.name)
-if(d.warnings?.length)alerts.push(d.name+' · '+d.warnings.join(' · '))
-if(+vals.net>+vals.brut)alerts.push('Poids net supérieur au brut · '+d.name)
-if(c.type==='Import véhicule'){if(!/^(Facture|Carte grise)/.test(d.name)||!d.vin)continue;vals={VIN:d.vin}}
-else if(!/^(Facture commerciale|Liste de colisage|Connaissement|Lettre de|Document de transport|Bordereau)/.test(d.name))continue
-for(let [k,val] of Object.entries(vals))(found[k]??=[]).push([d.name,k==='client'?A.nameKey(val):String(val)])}
-for(let [key,field] of Object.entries({NIF:'nif',conteneur:'container',Incoterm:'incoterm',brut:'gross',net:'net',colis:'packages'})){
-if(v[field]){let val=v[field].toUpperCase().trim();if(key==='Incoterm')val=val.split(' ')[0];(found[key]??=[]).push(['Fiche',val])}}
-for(let [k,rows] of Object.entries(found))if(new Set(rows.map(x=>x[1])).size>1)alerts.push('Écart '+k+' · '+rows.map(([n,x])=>n+' → '+x+(['brut','net'].includes(k)?' kg':'')).join(' / '))
-if(+v.net>+v.gross&&v.gross)alerts.push('Fiche · poids net supérieur au brut')
-if(v.etd&&v.eta&&v.etd>v.eta)alerts.push('Arrivée prévue avant le départ')
-let inc=found.Incoterm?.map(x=>x[1])||[]
-if(!c.mode.startsWith('Maritime')&&inc.some(x=>['CIF','FOB','FAS','CFR'].includes(x)))alerts.push('Incoterm maritime · vérifier le mode et le trajet contractuel')
-if(inc.some(x=>['CIF','CIP'].includes(x))&&!v.policy&&!c.docs.some(d=>d.name.includes('assurance')&&d.file))alerts.push('Assurance à vérifier pour CIF ou CIP')
-if(v.container&&!validContainer(v.container.toUpperCase()))alerts.push('Conteneur · format ou clé ISO 6346 à vérifier')
+let party=c.type==='Export'?vals.fournisseur:vals.client
+if(party&&/^(TO (THE )?ORDER|A L.ORDRE)\b/i.test(A.norm(party)))party=vals.notify||null
+if(party){let r=M.sameName(party,c.client,aliases)
+if(r.verdict==='different')add('critical','Client à vérifier · '+d.name+' · '+party)
+else if(r.verdict==='probable')add('check','Client probablement identique, écrit autrement · '+d.name+' · '+party+' ≈ '+c.client+' · à confirmer',{alias:[party,c.client]})}
+if(vals.NIF&&v.nif&&vals.NIF!==v.nif)add('critical','NIF différent · '+d.name)
+if(d.warnings?.length)add('check',d.name+' · '+d.warnings.join(' · '))
+if(+vals.net>+vals.brut)add('critical','Poids net supérieur au brut · '+d.name)
+if(vals.conteneur&&!validContainer(String(vals.conteneur).toUpperCase()))add('critical','Conteneur '+vals.conteneur+' · clé de contrôle ISO 6346 fausse · '+d.name)
+// arithmétique de la facture
+let w=d.extra?.words||{}
+if(w.montant&&vals.montant&&Math.abs(w.montant-vals.montant)>1)add('critical','Montant en lettres ('+fmt(w.montant)+') différent du montant en chiffres ('+fmt(vals.montant)+') · '+d.name)
+if(w.colis&&vals.colis&&w.colis!==+vals.colis)add('critical','Colis en lettres ('+fmt(w.colis)+') différent des colis en chiffres ('+fmt(vals.colis)+') · '+d.name)
+let items=(d.extra?.items||[]).filter(x=>x.a!=null),qp=items.filter(x=>x.q&&x.p),good=qp.filter(x=>Math.abs(x.q*x.p-x.a)<=Math.max(1,x.a*.005))
+// lignes lues de façon fiable seulement : la majorité doit tomber juste, sinon on s'abstient (lecture, pas fraude)
+let reliable=qp.length>=2&&qp.length>=items.length*.8&&good.length>=qp.length*2/3
+if(reliable)for(let x of items)if(x.q&&x.p&&Math.abs(x.q*x.p-x.a)>Math.max(1,x.a*.005))add('critical','Ligne de facture fausse · '+fmt(x.q)+' × '+fmt(x.p)+' = '+fmt(+(x.q*x.p).toFixed(2))+', pas '+fmt(x.a)+' · '+d.name)
+if(reliable&&vals.montant){let sum=+items.reduce((a,x)=>a+x.a,0).toFixed(2),am=d.extra?.amounts||{},near=x=>x!=null&&Math.abs(sum-x)<=Math.max(1,sum*.005)
+if(!near(vals.montant)&&!near(am.soustotal)&&!near(vals.montant-(am.fret||0)-(am.assurance||0)))add('critical','Total facture '+fmt(vals.montant)+' ≠ somme des lignes '+fmt(sum)+' · '+d.name)}
+if(vehicle){if(!/^(Facture|Carte grise)/.test(d.name)||!d.vin)continue;(found.VIN??=[]).push([d.name,d.vin,d]);continue}
+let commercial=COMMERCIAL.test(d.name),origin=/^Certificat d.origine/.test(d.name)
+if(!commercial&&!origin)continue
+for(let [k,val] of Object.entries(vals)){if(origin&&k!=='origine')continue;(found[k]??=[]).push([d.name,val,d])}
+// pièces lisibles mais valeur clé absente : on le dit au lieu de se taire
+if(commercial)for(let [re,keys] of EXPECT)if(re.test(d.name))for(let k of keys)if(vals[k]==null&&(k==='montant'||docs.some(o=>o!==d&&o.values?.[k]!=null)))add('check',(k==='montant'?'Montant introuvable sur ':'Non lu · '+LABEL[k]+' sur ')+d.name+' · contrôle manuel')}
+// valeurs saisies sur la fiche du dossier
+for(let [key,field] of Object.entries({NIF:'nif',conteneur:'container',Incoterm:'incoterm',brut:'gross',net:'net',colis:'packages',tarif:'code',origine:'origin'}))
+if(v[field])(found[key]??=[]).push(['Fiche',key==='Incoterm'?v[field].toUpperCase().trim().split(' ')[0]:['brut','net','colis'].includes(key)?+String(v[field]).replace(/\s/g,'').replace(',','.'):v[field],null])
+for(let [k,rows] of Object.entries(found)){
+if(rows.length<2){continue}
+let list=rows.map(([n,x])=>n+' → '+(typeof x==='number'?fmt(x)+(UNIT[k]||''):x)).join(' / ')
+if(['colis','brut','net','montant','quantité'].includes(k)){
+let nums=rows.map(r=>+r[1]).filter(Number.isFinite),lo=Math.min(...nums),hi=Math.max(...nums)
+if(hi-lo<=Math.max(.5,hi*.0005)){equivalent[k]=true;continue}
+let ratio=hi/lo
+if(Math.abs(ratio-1000)<1||Math.abs(ratio-100)<.1)add('check','Lecture douteuse · '+LABEL[k]+' : facteur '+Math.round(ratio)+' entre pièces, séparateur de milliers probable · '+list)
+else add('critical','Écart '+k+' · '+rows.map(([n,x])=>n+' → '+x+(UNIT[k]||'')).join(' / '))
+continue}
+if(k==='produit'){
+let worst=1,pair=null
+for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
+let a=rows[i][2]?.goods,b=rows[j][2]?.goods,sim=A.norm(rows[i][1])===A.norm(rows[j][1])?1:null
+if(sim==null&&a?.vec&&b?.vec)sim=cos(a.vec,b.vec)
+// le sens (modèle) et la famille (dictionnaire) se complètent
+if(sim!==1&&a?.family&&b?.family)sim=a.family===b.family?Math.max(sim??0,.85):Math.min(sim??1,.3)
+if(sim!=null&&sim<worst){worst=sim;pair=[rows[i],rows[j]]}}
+if(worst>=.7){equivalent.produit=true;if(pair||rows.some(r=>A.norm(r[1])!==A.norm(rows[0][1])))add('info','Désignations équivalentes · '+rows.map(r=>r[1]).join(' ≈ ')+(pair?' · similarité '+worst.toFixed(2):''))}
+else if(worst>=.5)add('check','Désignations à comparer · '+list+' · similarité '+worst.toFixed(2))
+else add('critical','Écart produit · '+list+(pair?' · similarité '+worst.toFixed(2):''))
+continue}
+if(k==='client'&&c.type==='Export'){continue}
+if(k==='client'){rows=rows.filter(r=>!/^(TO (THE )?ORDER|A L.ORDRE)\b/.test(A.norm(r[1])));equivalent.client=rows.every(r=>M.sameName(r[1],c.client,aliases).verdict!=='different');continue}
+if(k==='fournisseur'&&c.type==='Export'){equivalent.fournisseur=rows.every(r=>M.sameName(r[1],c.client,aliases).verdict!=='different');continue}
+if(k==='fournisseur'){let bad=rows.find(r=>M.sameName(r[1],rows[0][1],aliases).verdict==='different');if(bad)add('check','Fournisseur différent · '+list);else equivalent.fournisseur=true;continue}
+if(k==='origine'){let cs=new Set(rows.map(r=>M.country(r[1])));if(cs.size>1)add('critical','Écart origine · '+list);else equivalent.origine=true;continue}
+if(k==='tarif'){let cs=new Set(rows.map(r=>String(r[1]).replace(/\D/g,'').slice(0,6)));if(cs.size>1)add('critical','Écart position tarifaire · '+list);continue}
+if(k==='Incoterm'){let cs=new Set(rows.map(r=>String(r[1]).toUpperCase().split(' ')[0]));if(cs.size>1)add('critical','Écart Incoterm · '+list);continue}
+if(k==='VIN'||k==='NIF'||k==='conteneur'||k==='transport'||k==='devise'){let cs=new Set(rows.map(r=>String(r[1]).toUpperCase().replace(/[^A-Z0-9]/g,'')));if(cs.size>1)add('critical','Écart '+k+' · '+list);continue}
+if(k==='notify')continue
+let vs=rows.map(r=>A.norm(r[1]).replace(/[^\p{L}\d ]/gu,' ').replace(/\s+/g,' ').trim()),same=vs.every(a=>vs.every(b=>a.includes(b)||b.includes(a)))
+if(!same)add('check','Valeurs différentes · '+k+' · '+list)}
+// marchandise : famille, position tarifaire, poids moyen par colis
+let gd=docs.map(d=>d.goods).find(g=>g?.family)
+let fam=gd&&G.byId(gd.family),product=docs.map(d=>d.values?.produit).find(Boolean)
+let declared=docs.map(d=>d.values?.tarif).find(Boolean)||v.code
+if(fam&&declared&&!G.tariffOk(fam,declared))add('critical','Position tarifaire '+declared+' incohérente avec « '+product+' » · famille '+fam.label+', attendu SH '+fam.hs.slice(0,4).join(', ')+(fam.hs.length>4?'…':''))
+let ref=docs.find(d=>/^Liste de colisage/.test(d.name)&&d.values?.brut&&d.values?.colis)||docs.find(d=>d.values?.brut&&d.values?.colis)
+if(fam&&ref){let kg=ref.values.brut/ref.values.colis
+if(kg<fam.kg[0]*.8||kg>fam.kg[1]*1.25)add('check','Poids moyen '+fmt(+kg.toFixed(1))+' kg par colis inhabituel pour '+fam.label.toLowerCase()+' (habituel '+fam.kg[0]+' à '+fmt(fam.kg[1])+' kg) · '+ref.name)}
+if(fam&&gd)add('info','Marchandise reconnue · '+fam.label+(gd.score?' · modèle local '+gd.score.toFixed(2):'')+(gd.by?' · '+gd.by:''))
+if(+v.net>+v.gross&&v.gross)add('critical','Fiche · poids net supérieur au brut')
+if(v.etd&&v.eta&&v.etd>v.eta)add('critical','Arrivée prévue avant le départ')
+let inc=found.Incoterm?.map(x=>String(x[1]).toUpperCase().split(' ')[0])||[]
+if(!c.mode.startsWith('Maritime')&&inc.some(x=>['CIF','FOB','FAS','CFR'].includes(x)))add('check','Incoterm maritime · vérifier le mode et le trajet contractuel')
+if(inc.some(x=>['CIF','CIP'].includes(x))&&!v.policy&&!c.docs.some(d=>d.name.includes('assurance')&&d.file))add('check','Assurance à vérifier pour CIF ou CIP')
+if(v.container&&!validContainer(v.container.toUpperCase()))add('critical','Conteneur · format ou clé ISO 6346 à vérifier')
 let today=new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'})
 for(let [date,name] of [[!v.actual&&c.logistics!==logistics[4]&&v.eta,'Arrivée prévue'],[!v.returned&&v.deadline,'Fin de franchise'],[!v.returned&&v.returnDate,'Retour conteneur']]){
 let n=(Date.parse(date)-Date.parse(today))/86400000
 if(date&&n<=3&&c.step!==types[c.type].steps.length-1)deadlines.push(name+' · '+(n<0?'dépassée de '+(-n)+' j':n?'dans '+n+' j':'aujourd’hui'))}
-return {alerts:[...new Set(alerts)],deadlines,status:c.done?'Validé':alerts.length?'Anomalie':c.docs.some(d=>!d.file)?'Incomplet':'À contrôler'}}
+F.sort((a,b)=>['critical','check','info'].indexOf(a.level)-['critical','check','info'].indexOf(b.level))
+let alerts=F.filter(f=>f.level!=='info').map(f=>f.text),crit=F.filter(f=>f.level==='critical').length
+let risk=Math.min(100,crit*25+(alerts.length-crit)*8)
+return {alerts,findings:F,equivalent,risk,deadlines,status:c.done?'Validé':crit?'Anomalie':alerts.length?'À vérifier':c.docs.some(d=>!d.file)?'Incomplet':'À contrôler'}}
 function validContainer(s){
 if(!/^[A-Z]{3}[UJZ]\d{7}$/.test(s))return false
 return [...s.slice(0,10)].reduce((a,ch,i)=>a+2**i*(isNaN(+ch)?'0123456789A_BCDEFGHIJK_LMNOPQRSTU_VWXYZ'.indexOf(ch):+ch),0)%11%10===+s[10]}

@@ -22,7 +22,7 @@ return res.json()}
 onunhandledrejection=e=>notify(e.reason.message)
 function login(){document.body.className='signin';$('chrome').innerHTML='';data=null;$('exit').innerHTML='';$('root').innerHTML=`<form class="login box" onsubmit="event.preventDefault();connect(this)"><div class=loginMark>${brand}</div><small>ESPACE TRANSITAIRE</small><h1>Connexion au bureau</h1><p>Accédez aux dossiers du bureau d’Alger.</p>Code du bureau<input aria-label="Code du bureau" type=password name=password required autocomplete=current-password><button class=green>Se connecter ${icon('arrow-right')}</button></form>`;icons()}
 async function connect(f){await api('login',{password:f.password.value});await refresh()}
-const states=['Incomplet','Anomalie','À contrôler','Validé'],badge=c=>`<span class="badge s${states.indexOf(c.status)}">${c.status}</span>`,count=c=>c.docs.filter(d=>d.file).length,bar=c=>`${count(c)} / ${c.docs.length}<progress value="${count(c)}" max="${c.docs.length}"></progress>`,options=a=>a.map(t=>`<option>${t}</option>`).join(''),route=s=>'c/'+id+'/'+s
+const states=['Incomplet','Anomalie','À contrôler','Validé','À vérifier'],badge=c=>`<span class="badge s${states.indexOf(c.status)}">${c.status}</span>`,count=c=>c.docs.filter(d=>d.file).length,bar=c=>`${count(c)} / ${c.docs.length}<progress value="${count(c)}" max="${c.docs.length}"></progress>`,options=a=>a.map(t=>`<option>${t}</option>`).join(''),route=s=>'c/'+id+'/'+s
 async function refresh(poll=false){
 if(poll&&(!data||busy||$('modal').open))return
 try{let x=await api('data'),str=JSON.stringify(x);if(poll&&(str===previous||$('modal').open))return
@@ -52,8 +52,14 @@ async function moveStage(k,i){let c=data.cases.find(x=>x.id===id);if(k==='step'&
 try{await action(k,i)}catch(e){notify(e.message);draw()}}
 function alerts(c){
 if(token)return ''
-return `${[...c.deadlines,...c.alerts].map(x=>`<div class=warn>${c.done&&c.alerts.includes(x)?'Examiné · ':''}${esc(x)}</div>`).join('')}
+const lv={critical:'Écart',check:'À vérifier',info:'Cohérent'},f=c.findings||c.alerts.map(text=>({level:'critical',text}))
+const n=k=>f.filter(x=>x.level===k).length
+return `${c.deadlines.map(x=>`<div class=warn>${esc(x)}</div>`).join('')}
+${f.length?`<div class="risk r${c.risk>=50?2:c.risk>=20?1:0}"><b>Indice de risque ${c.risk??0}/100</b><span>${n('critical')} écart(s) · ${n('check')} à vérifier · ${n('info')} cohérence(s) confirmée(s)</span></div>`:''}
+${f.map((x,i)=>`<div class="warn ${x.level}"><span class=lvl>${lv[x.level]}</span>${c.done&&x.level!=='info'?'Examiné · ':''}${esc(x.text)}${x.alias&&!c.done?`<br>${btn('Même société · retenir','link',`confirmAlias(${i})`)}`:''}</div>`).join('')}
 `}
+async function confirmAlias(i){let c=data.cases.find(x=>x.id===id),[a,b]=c.findings[i].alias
+try{await api('analysis/alias',{a,b});notify('Nom retenu · '+a+' = '+b);refresh()}catch(e){notify(e.message)}}
 function addDoc(){popup(`<form onsubmit="event.preventDefault();saveDoc(this)"><h2>Ajouter une pièce</h2>Intitulé<input name=piece required maxlength=90>Responsable<select name=owner><option>Client</option><option>Bureau</option></select><button class=green>Ajouter</button></form>`)}
 async function saveDoc(f){await api(route('extra'),{name:f.piece.value,office:f.owner.value==='Bureau'});$('modal').close();refresh()}
 async function approve(){let c=data.cases.find(c=>c.id===id),reason=c.alerts.length?prompt('Écarts constatés. Justifiez leur acceptation après vérification des originaux.'):''

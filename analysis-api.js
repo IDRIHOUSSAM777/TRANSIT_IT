@@ -1,4 +1,4 @@
-const A=require('./intelligence'),B=require('./bureau'),fs=require('fs'),{types}=require('./knowledge'),{PDFDocument}=require('pdf-lib')
+const A=require('./intelligence'),B=require('./bureau'),M=require('./match'),E=require('./embed'),fs=require('fs'),{types}=require('./knowledge'),{PDFDocument}=require('pdf-lib')
 const drafts=new Map()
 setInterval(()=>{for(const [k,v] of drafts)if(v.expires<Date.now())drafts.delete(k)},60000).unref()
 const clean=x=>String(x??'').trim().slice(0,140)
@@ -8,7 +8,8 @@ function pack(c,db){
 const issues=[]
 for(const d of c.docs.filter(x=>x.file)){
 const v=d.values||{},wrong=[]
-if(v.client&&A.nameKey(v.client)!==A.nameKey(c.client))wrong.push('client '+v.client)
+const party=c.type==='Export'?v.fournisseur:v.client
+if(party&&M.sameName(party,c.client,db.aliases||[]).verdict==='different')wrong.push('client '+party)
 if(v.NIF&&c.info.nif&&v.NIF!==c.info.nif)wrong.push('NIF '+v.NIF)
 if(v.transport&&c.info.transport&&A.norm(c.info.transport)!==A.norm(v.transport))wrong.push('transport '+v.transport)
 const matches=db.cases.filter(x=>x.id!==c.id&&((v.NIF&&x.info.nif===v.NIF)||(v.client&&A.nameKey(x.client)===A.nameKey(v.client)&&A.nameKey(x.client)!==A.nameKey(c.client))||x.docs.some(p=>p.file&&(v.VIN&&p.vin===v.VIN||v.conteneur&&p.values?.conteneur===v.conteneur||d.hash&&p.hash===d.hash))))
@@ -72,12 +73,14 @@ const pdf=await PDFDocument.load(buf),piece=await PDFDocument.create()
 for(const p of await piece.copyPages(pdf,g.pages))piece.addPage(p)
 buf=Buffer.from(await piece.save())}
 let result=A.combine(selected)
-if(result.values.client&&A.nameKey(result.values.client)!==A.nameKey(c.client)&&!override)return fail(r,'Client différent sur '+name+'. Vérifiez le dossier avant de confirmer.')
+const party=c.type==='Export'?result.values.fournisseur:result.values.client
+if(party&&M.sameName(party,c.client,db.aliases||[]).verdict==='different'&&!override)return fail(r,'Client différent sur '+name+'. Vérifiez le dossier avant de confirmer.')
 if(result.values.NIF&&c.info.nif&&c.info.nif!==result.values.NIF&&!override)return fail(r,'NIF différent. Vérifiez le dossier.')
 if(d.file&&d.hash!==A.hash(buf))d.versions=[...(d.versions||[]),d.file]
 const identical=d.hash===A.hash(buf)&&d.file
 if(identical&&d.corrections)for(let key of Object.keys(d.corrections)){if(d.values?.[key]!=null)result.values[key]=d.values[key]}
 if(result.values.VIN)result.vin=result.values.VIN
+result.goods=await E.goods(result.values.produit).catch(()=>null)
 Object.assign(d,result,{file:identical||random()+file.ext,size:buf.length,original:buf.length,hash:A.hash(buf),source:file.title,corrections:identical?d.corrections||{}:{},requestNote:''})
 if(!identical)writes.push([d.file,buf])}
 if(current&&before!==JSON.stringify(current))return fail(r,'Dossier modifié pendant la lecture. Rechargez-le.')
@@ -88,6 +91,16 @@ if(current)Object.assign(current,c);else db.cases.unshift(c)
 log(current||c,'Analyse validée · '+groups.length+' pièce(s) · '+used.size+' page(s)'+(override?' · attribution confirmée':''))
 drafts.delete(key);r.json(c.id)
 }finally{draft.locked=false}})
+// Le bureau confirme qu’un nom écrit autrement désigne la même société : Transit s’en souvient.
+app.post('/analysis/alias',(q,r)=>{
+let [a,b]=[q.body?.a,q.body?.b].map(x=>M.tokens(x).join(' '))
+if(!a||!b||a===b)return fail(r,'Noms à rapprocher invalides')
+db.aliases??=[];if(!db.aliases.some(([x,y])=>x===a&&y===b||x===b&&y===a))db.aliases.push([a,b])
+save();r.json(true)})
+// Au démarrage : calcule la famille de marchandise des pièces déjà enregistrées.
+setTimeout(async()=>{let n=0
+for(const c of db.cases)for(const d of c.docs)if(d.file&&d.values?.produit&&!d.goods?.vec){d.goods=await E.goods(d.values.produit).catch(()=>null);if(d.goods)n++}
+if(n){save();console.log('Familles de marchandises calculées · '+n+' pièce(s)')}},3000).unref()
 app.post('/analysis/correct',(q,r)=>{
 let {id,index,key,value,file}=q.body,c=db.cases.find(x=>x.id===id),d=c?.docs[index]
 if(!d?.file||d.file!==file||archived(c)||!Object.hasOwn(A.map,key))return fail(r,'Rechargez le dossier.')
@@ -98,6 +111,7 @@ newValue=Number(newValue.replace(/\s/g,'').replace(',','.'))
 if(!Number.isFinite(newValue)||newValue<0)return fail(r,'Valeur numérique attendue')}
 d.values??={};d.corrections??={};d.corrections[key]??=old
 d.values[key]=newValue;if(key==='VIN')d.vin=newValue
+if(key==='produit')E.goods(newValue).then(g=>{d.goods=g;save()}).catch(()=>{})
 c.done=false;log(c,'Correction de lecture · '+d.name+' · '+key+' · '+old+' → '+newValue)
 r.json(true)})
 }

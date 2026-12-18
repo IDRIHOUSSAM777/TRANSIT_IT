@@ -1,6 +1,6 @@
 const currentFile=()=>data.cases.find(c=>c.id===id)
 const kindLabels={invoice:'Facture commerciale',packing:'Liste de colisage',bill:'Connaissement (B/L)',bank:'Justificatif de domiciliation bancaire',origin:'Certificat d’origine',insurance:'Attestation d’assurance',proforma:'Facture pro forma',air:'Lettre de transport aérien (LTA / AWB)',road:'Lettre de voiture (CMR si applicable)',registration:'Carte grise étrangère ou équivalent',expert:'Rapport d’expertise de conformité',identity:'Pièce d’identité ou carte de résident',residence:'Certificat de résidence',condition:'Justificatif de bon fonctionnement de moins de 3 mois',customs:'Déclaration d’exportation'}
-const names={client:'Client',fournisseur:'Fournisseur',produit:'Marchandise',départ:'Port de départ',arrivée:'Port d’arrivée',brut:'Poids brut (kg)',net:'Poids net (kg)',origine:'Origine',colis:'Colis',conteneur:'Conteneur',montant:'Montant',devise:'Devise',transport:'Titre de transport',quantité:'Quantité',facture:'N° facture'}
+const names={tarif:'Position tarifaire',client:'Client',fournisseur:'Fournisseur',produit:'Marchandise',départ:'Port de départ',arrivée:'Port d’arrivée',brut:'Poids brut (kg)',net:'Poids net (kg)',origine:'Origine',colis:'Colis',conteneur:'Conteneur',montant:'Montant',devise:'Devise',transport:'Titre de transport',quantité:'Quantité',facture:'N° facture'}
 const aiBtn=()=>btn('Analyse intelligente','scan-text','analysisStart()','green')
 let draft,flat,aiCase
 const imageSrc=(key,i,n)=>'/analysis/page/'+key+'/'+i+'/'+n
@@ -136,7 +136,7 @@ if(!d.file)continue
 for(let [k,v] of Object.entries({...d.values,...(d.vin?{VIN:d.vin}:{})})){
 if(!rows.has(k))rows.set(k,[])
 rows.get(k).push({i,v:String(v),d,e:d.evidence?.[k]})}}
-return [...rows].map(([key,items])=>({key,items,diff:new Set(items.map(x=>x.v.trim().toUpperCase())).size>1})).sort((a,b)=>Number(b.diff)-Number(a.diff))}
+return [...rows].map(([key,items])=>({key,items,diff:!c.equivalent?.[key]&&new Set(items.map(x=>x.v.trim().toUpperCase())).size>1})).sort((a,b)=>Number(b.diff)-Number(a.diff))}
 function findings(c){
 if(token)return ''
 let rows=tableRows(c)

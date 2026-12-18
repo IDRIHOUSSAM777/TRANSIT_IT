@@ -73,11 +73,11 @@ function scan(file,title,lines,{angle=-1.2,jpg}={}){
   const cl=['Client : Hodna Froid SARL','NIF : 001534098276413']
   const sup=['Ningbo Coolline Appliances Co., Ltd (fictif)','88 Harbour Road, Beilun, Ningbo, Chine']
   const lot=['Colis : 120','Poids brut : 8 640 kg','Poids net : 7 920 kg']
-  pdf(d+'1 - Facture commerciale.pdf',[{title:'Facture commerciale',from:sup,lines:[...cl,'Facture : HF-2026-118','Fournisseur : Ningbo Coolline Appliances','Marchandise : Réfrigérateurs combinés 300 L','Origine : Chine','Incoterm : CFR Alger','Conteneur : TDZU4815162',...lot,'Montant : 48 600,00 USD'],
+  pdf(d+'1 - Facture commerciale.pdf',[{title:'Facture commerciale',from:sup,lines:[...cl,'Facture : HF-2026-118','Fournisseur : Ningbo Coolline Appliances','Marchandise : Réfrigérateurs combinés 300 L','Origine : Chine','Incoterm : CFR Alger','Conteneur : TDZU4815161',...lot,'Montant : 48 600,00 USD'],
     table:{cols:[['Désignation',.46],['Unités',.14],['Prix unitaire USD',.2],['Sous-total USD',.2]],rows:[['Réfrigérateur combiné 300 L blanc','80','400,00','32 000,00'],['Réfrigérateur combiné 300 L inox','40','415,00','16 600,00']]}}])
-  pdf(d+'2 - Liste de colisage.pdf',[{title:'Liste de colisage',from:sup,lines:[...cl,'Facture : HF-2026-118','Conteneur : TDZU4815162',...lot],
+  pdf(d+'2 - Liste de colisage.pdf',[{title:'Liste de colisage',from:sup,lines:[...cl,'Facture : HF-2026-118','Conteneur : TDZU4815161',...lot],
     table:{cols:[['Référence',.4],['Unités',.2],['Poids unitaire',.2],['Volume m³',.2]],rows:[['RC300-BL','80','72 kg','0,55'],['RC300-IX','40','72 kg','0,55']]}}])
-  pdf(d+'3 - Connaissement.pdf',[{title:'Bill of Lading',from:['Méditerranée Ocean Lines (fictif)','Agence Ningbo'],lines:['Shipper : Ningbo Coolline Appliances','Consignee : Hodna Froid SARL','NIF : 001534098276413','B/L : MOL-NGB-55821','Port of loading : Ningbo','Port of discharge : Alger','Container : TDZU4815162','Seal : SL-772204','Packages : 120','Gross weight : 8640 KG','Incoterm : CFR']}])
+  pdf(d+'3 - Connaissement.pdf',[{title:'Bill of Lading',from:['Méditerranée Ocean Lines (fictif)','Agence Ningbo'],lines:['Shipper : Ningbo Coolline Appliances','Consignee : Hodna Froid SARL','NIF : 001534098276413','B/L : MOL-NGB-55821','Port of loading : Ningbo','Port of discharge : Alger','Container : TDZU4815161','Seal : SL-772204','Packages : 120','Gross weight : 8640 KG','Incoterm : CFR']}])
   pdf(d+'4 - Certificat d’origine.pdf',[{title:'Certificat d’origine',from:['Chambre de commerce de Ningbo (fictive)'],lines:[...cl,'Fournisseur : Ningbo Coolline Appliances','Marchandise : Réfrigérateurs combinés 300 L','Origine : Chine','Facture : HF-2026-118']}])
   pdf(d+'5 - Domiciliation bancaire.pdf',[{title:'Attestation de domiciliation bancaire',from:['Banque du Littoral (fictive)','Agence Bab Ezzouar'],lines:[...cl,'Référence domiciliation : 16-0412-2026-000873','Facture : HF-2026-118','Montant : 48 600,00 USD','Mode de paiement : remise documentaire']}])
 }
@@ -156,7 +156,7 @@ function scan(file,title,lines,{angle=-1.2,jpg}={}){
   h('Scénario A — Hodna Froid : import maritime sans écart (5 min)')
   li('Tableau de bord → Analyse intelligente. Sélectionnez les 5 PDF du dossier A ensemble.')
   li('Vérifiez le type proposé pour chaque pièce, le client Hodna Froid SARL et le port Alger, puis classez.')
-  li('Résultat attendu : colis 120, poids brut 8 640 kg, conteneur TDZU4815162 identiques partout. Aucun écart.')
+  li('Résultat attendu : colis 120, poids brut 8 640 kg, conteneur TDZU4815161 identiques partout. Aucun écart.')
   h('Scénario B — Sétifis Médical : import aérien, scan et écart de poids (7 min)')
   li('Créez un dossier Import marchandises, transport Aérien, catégorie Dispositifs médicaux.')
   li('Importez la facture scannée : le texte est lu par OCR (patientez quelques secondes). Contrôlez la lecture.')
