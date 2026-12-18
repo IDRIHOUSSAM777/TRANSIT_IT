@@ -57,3 +57,11 @@ Dans un dossier, Aperçu donne accès au suivi manuel, Documents à la collecte,
 L’accueil propose une action par dossier pour trois dossiers prioritaires. Tout voir donne accès aux autres actions. Les échéances utilisent les dates renseignées dans les fiches. Le bouton à trois points de chaque ligne permet de relancer, modifier le suivi ou scanner. Le message de relance doit être partagé manuellement et le lien donne accès à toutes les pièces client manquantes du dossier.
 
 La fiche regroupe désormais cinq onglets. Aperçu affiche la prochaine action, les étapes et les états indépendants. Cliquer sur une étape puis confirmer pour la changer. Les pastilles Transport et Douane ouvrent la mise à jour manuelle. Documents et analyse réunit les pièces, le contrôle visuel et la validation. Suivi opérationnel regroupe expédition, douane et opérateur. Partage gère les liens. Historique conserve les événements.
+
+## Démonstration en HTTPS
+
+Le tag `v9` conserve la version locale originale. La branche principale permet aussi de lancer une instance séparée en HTTPS.
+
+Sur Render, déployer le fichier `render.yaml` comme Blueprint et fournir un secret aléatoire `ADMIN_CODE` d'au moins 16 caractères. L'application utilise `RENDER_EXTERNAL_URL` pour les liens et QR codes. Sur un autre hébergeur, définir `PUBLIC_URL` avec l'origine HTTPS sans barre finale et placer le serveur derrière un proxy HTTPS. Le port est configurable via `PORT`.
+
+Utiliser uniquement les documents fictifs fournis. Le stockage local du plan gratuit est temporaire. Les redémarrages peuvent supprimer les dossiers et invalider les liens. Garder le code hors du dépôt.

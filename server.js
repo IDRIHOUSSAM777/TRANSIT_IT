@@ -1,5 +1,12 @@
 process.chdir(__dirname)
 const fs=require('fs'),express=require('express'),app=express(),random=()=>require('crypto').randomBytes(24).toString('hex')
+const origin=process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL
+const port=Number(process.env.PORT || 3847)
+const hosted=Boolean(origin)
+if (hosted && (new URL(origin).protocol!=='https:' || new URL(origin).origin!==origin || !(process.env.ADMIN_CODE?.length>=16))) {
+  throw new Error('URL HTTPS sans barre finale et code bureau de 16 caractères minimum requis')
+}
+if (process.env.RENDER && !hosted) throw new Error('URL publique manquante')
 const ip=()=>Object.values(require('os').networkInterfaces()).flat().find(x=>x.family==='IPv4'&&!x.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address||'localhost'
 const {types,checklist,fields}=require('./knowledge')
 const B=require('./bureau'),A=require('./intelligence'),AI=require('./analysis-api')
@@ -34,9 +41,9 @@ const sessions=new Map()
 app.use(express.json(),(q,r,next)=>{
 r.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
 if(q.method==='POST'&&q.headers['x-transit']!=='1')return r.sendStatus(403)
-q.local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(q.ip)&&['localhost','127.0.0.1'].includes(q.hostname)
+q.bureau=hosted ? true : ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(q.ip)&&['localhost','127.0.0.1'].includes(q.hostname)
 q.sid=q.headers.cookie?.match(/sid=(\w+)/)?.[1]
-q.admin=q.local&&sessions.get(q.sid)>Date.now()
+q.admin=q.bureau&&sessions.get(q.sid)>Date.now()
 q.token=q.headers['x-link']
 if(q.token){q.admin=false;let l=db.links[q.token];if(!l||!(l.exp>Date.now()))return r.status(410).send('Lien expiré ou révoqué');q.link=l}
 next()})
@@ -50,8 +57,8 @@ app.get('/assistant.js',(q,r)=>r.sendFile(__dirname+'/assistant.js'))
 app.get('/assistant.css',(q,r)=>r.sendFile(__dirname+'/assistant.css'))
 app.get('/editor.js',(q,r)=>r.sendFile(__dirname+'/editor.js'))
 app.get('/icons.js',(q,r)=>r.sendFile(__dirname+'/node_modules/lucide/dist/umd/lucide.min.js'))
-app.post('/login',(q,r)=>{if(!q.local||q.body.password!==db.pwd)return r.status(403).send('Accès bureau sur localhost uniquement. Vérifiez le code.')
-let id=random();sessions.set(id,Date.now()+28800000);r.cookie('sid',id,{httpOnly:true,sameSite:'strict'}).json(true)})
+app.post('/login',(q,r)=>{if(!q.bureau||q.body?.password!==(hosted?process.env.ADMIN_CODE:db.pwd))return r.status(403).send('Accès refusé. Vérifiez le code du bureau.')
+let id=random();sessions.set(id,Date.now()+28800000);r.cookie('sid',id,{secure:hosted,httpOnly:true,sameSite:'strict'}).json(true)})
 app.post('/logout',(q,r)=>{sessions.delete(q.sid);r.json(true)})
 app.use((q,r,next)=>q.admin||q.link?next():r.sendStatus(401))
 AI.install(app,{db,save,log,random,archived})
@@ -110,7 +117,7 @@ for(let [k,v] of Object.entries(db.links))if(v.id===c.id)delete db.links[k]}
 c.step=n;log(c,'Étape · '+steps[n])}
 if(op==='share'){
 let mode=q.body.mode;if(!['view','drop','scan'].includes(mode))return r.sendStatus(400)
-let token=random(),url='http://'+ip()+':3847/#'+token
+let token=random(),url=(origin || 'http://'+ip()+':'+port)+'/#'+token
 db.links[token]={id:c.id,mode,exp:Date.now()+(mode==='scan'?600000:86400000)};save()
 return r.json({url,qr:await require('qrcode').toDataURL(url,{width:250})})}
 if(op==='revoke'){for(let [k,v] of Object.entries(db.links))if(v.id===c.id)delete db.links[k];log(c,'Liens désactivés')}
@@ -137,4 +144,4 @@ log(c,d.name+' · '+(q.link?.mode==='drop'?'dépôt client':'bureau')+' · '+Mat
 app.get('/c/:id/file/:i',(q,r)=>{let d=q.c.docs[Number(q.params.i)];if(!q.admin||!d?.file)return r.sendStatus(403);r.download(__dirname+'/private/'+d.file,d.name.replaceAll('/','-')+require('path').extname(d.file))})
 app.get('/c/:id/zip',(q,r)=>{if(!q.admin)return r.sendStatus(403);let z=require('archiver')('zip');r.attachment(q.c.id+'.zip');z.pipe(r);q.c.docs.forEach(d=>{if(d.file)z.file('private/'+d.file,{name:d.name.replaceAll('/','-')+require('path').extname(d.file)})});z.finalize()})
 app.use((e,q,r,n)=>{console.error(e.message);r.status(400).send('Lecture impossible. Essayez un PDF non protégé, JPG ou PNG de moins de 12 Mo.')})
-app.listen(3847,'0.0.0.0',()=>console.log('http://localhost:3847 · Code bureau '+db.pwd+' · Wi-Fi '+ip()))
+app.listen(port,process.env.BIND_ADDRESS || '0.0.0.0',()=>console.log(hosted ? origin : 'http://localhost:'+port+' · Code bureau '+db.pwd+' · Wi-Fi '+ip()))
