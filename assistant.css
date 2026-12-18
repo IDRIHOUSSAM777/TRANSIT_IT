@@ -1,0 +1,21 @@
+dialog:has(#ai){width:min(1100px,96vw);max-height:93dvh;padding:20px 26px}
+#ai h1{font-size:26px;letter-spacing:-.65px}#ai h3{font-size:16px}
+#ai #drop{background:#f0faf7;border:1.5px dashed #21846f;display:grid;justify-items:center;gap:12px;padding:42px 16px;border-radius:14px;cursor:pointer;margin:20px auto;text-align:center}
+#drop svg{width:34px;height:34px;color:#12705c}#drop input{width:auto;cursor:pointer}
+#ai .foot{font-size:13px;margin-top:16px}
+.aiReview{display:grid;grid-template-columns:1.45fr 1fr;gap:24px;align-items:start}
+.aiReview section,.sources section,.insights{background:#f4f7fa;border-radius:14px;padding:16px;min-width:0}
+.aiReview label{display:block;font-size:13px;margin-bottom:9px}
+.aiReview input,.aiReview select{font-size:14px;width:100%;margin:4px 0;padding:9px}
+.aiReview input[hidden]{display:none}
+.aiReview input[type=checkbox]{display:inline-block;width:auto;margin:4px}
+.ack{background:var(--mist);padding:10px;border-radius:9px}
+.pageCard{display:grid;grid-template-columns:124px 1fr;gap:16px;padding:16px 0;border-top:1px solid #dde4ea;overflow-wrap:anywhere}
+.pageCard a{align-self:start;padding:5px;box-shadow:0 4px 12px #1233;cursor:zoom-in}
+.pageCard img,.paper img{display:block;width:100%;margin:0}
+.pageCard small,.pageCard b{display:block}
+.aiFoot{background:white;position:sticky;bottom:-21px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #d2dfe5;padding:14px 0;margin-top:14px;font-weight:600}
+.aiFoot button{flex-shrink:0}.aiFoot button:disabled{opacity:.5}.insights{margin:16px 0}
+.evidenceRow{display:grid;grid-template-columns:1fr 1.35fr auto;text-align:left;width:100%;margin:5px 0;overflow-wrap:anywhere}
+.difference{background:#fff1ed;color:#963211;border-color:#ffd3c7}.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.paper{position:relative}.paper i{position:absolute;background:#00776120;outline:2px solid var(--accent);pointer-events:none}.paper.discrepancy i{background:#ffae402e;outline-color:#bc5813}.sources section{overflow-wrap:anywhere}.sources p{margin:12px 0}
+@media(max-width:760px){.aiReview{grid-template-columns:1fr}.pageCard{grid-template-columns:72px 1fr;gap:8px}.aiFoot{flex-wrap:wrap}dialog:has(#ai){padding:16px}.evidenceRow{grid-template-columns:1fr 1fr;padding:8px}.evidenceRow small{grid-column:1/-1}}

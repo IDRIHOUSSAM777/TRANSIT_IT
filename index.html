@@ -1,0 +1,114 @@
+<!doctype html><html lang="fr"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Transit DZ · Bureau d’Alger</title>
+<link rel=stylesheet href="/assistant.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#152d40;font:15px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif}header,.flex,button,a,.row,.brand{display:flex;align-items:center;gap:10px}header{background:#102d3c;color:white;padding:19px 5%}.brand{font-weight:750;font-size:21px;letter-spacing:-.6px}.brand svg{color:#6be2bf;width:29px;height:29px}header span{margin-left:auto;color:#c1d3da;font-size:13px}header button{background:transparent;color:white;border-color:#486271}main{max-width:1170px;width:90%;margin:42px auto}.box,dialog,.stat{background:white;border:1px solid #dfe5eb;border-radius:16px;padding:24px;box-shadow:0 3px 8px #152d4004}h1,h2,p{margin:0 0 12px}h1{font-size:32px;letter-spacing:-1px}h2{font-size:19px}p,small{color:#627586}small{font-size:13px}button,a,input,select{padding:11px 14px;border:1px solid #d5dfe4;border-radius:9px;background:white;color:inherit;font:inherit;max-width:100%;min-width:0}button,a{cursor:pointer;text-decoration:none;justify-content:center;font-weight:550;font-size:14px;transition:.16s}button:hover,a:hover{border-color:#16846e;transform:translateY(-1px)}button:active{transform:translateY(1px)}.green{background:#00765e;color:white;border-color:#00765e}.green:hover{background:#055b4e}svg{width:18px;height:18px;flex-shrink:0}.flex{flex-wrap:wrap}.spread{justify-content:space-between}.grid{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:22px auto}.stat{display:block;text-align:left;color:#506479;font-weight:500}.stat svg{float:right;color:#00765e}.stat b{display:block;font-size:30px;color:#132e41;margin-top:10px}.active{border-color:#00836d;background:#f1fcf8}.row{width:100%;display:grid;grid-template-columns:1.5fr 1.3fr 1fr 1fr 20px;text-align:left;border:0;border-top:1px solid #e9edf1;padding:19px 12px;border-radius:0;font-weight:400}.row:hover{background:#f7fafb}.labels{margin-top:20px;color:#657787;background:#f6f8fa;font-size:13px;padding:10px 12px}.badge{display:inline-block;font-size:13px;border-radius:7px;background:#e6efff;color:#245396;padding:5px 10px;font-weight:550}.s0{color:#8a5200;background:#fff1d6}.s1,.warn{background:#ffeaea;color:#ac3030}.s3{background:#def6ec;color:#00634d}progress{height:8px;width:100%;accent-color:#00876a;display:block;margin:6px 0 12px}.row progress{max-width:95px;margin:4px 0}.split{display:grid;grid-template-columns:1.7fr 1fr;gap:18px;margin-top:22px;align-items:start}.doc{padding:20px 0;border-top:1px solid #e7edf1}.doc b{display:block}.doc small{display:block;margin-bottom:8px}.warn{padding:16px;border-radius:10px;margin:15px 0}dialog{width:min(465px,94vw);color:inherit}dialog::backdrop{background:#0b263a80}dialog img{display:block;margin:auto;max-width:100%}form input,form select,dialog input{display:block;width:100%;margin:5px 0 16px}.login{max-width:420px;margin:10vh auto;padding:34px}.login h1{font-size:27px}.note{color:#00755d;font-weight:600}#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#153749;color:white;padding:14px 22px;border-radius:12px;width:max-content;max-width:90%;z-index:20}#toast:empty{display:none}code{font-size:15px}hr{border:0;border-top:1px solid #e7edf1;margin:20px 0}
+@media(max-width:850px){.grid{grid-template-columns:1fr 1fr;gap:9px}.split{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr;gap:12px}.row svg,.labels{display:none}main{margin:24px auto}.box,.stat{padding:16px}header span{font-size:11px}.brand{font-size:18px}h1{font-size:26px}.stat b{font-size:24px}.stat svg{display:none}.doc button{padding:10px}.row>*{overflow-wrap:anywhere}select{flex:auto}}
+main{max-width:1320px}.flow{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px}.flow select{display:block;width:100%;margin-top:6px}.next{padding:12px 20px;background:#dff5ee;color:#155545;border-radius:10px;margin-top:10px;font-weight:550}.red{color:#b13926}.warn,.row span,.doc,.box{overflow-wrap:anywhere}.stat{padding:19px}summary{cursor:pointer;color:#00765e;margin:12px 0}dialog{max-height:90vh}dialog:has([name=agent]){width:min(640px,96vw)}.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.fieldgrid label{min-width:0}.fieldgrid input{margin-bottom:12px}
+@media(min-width:851px){.row{grid-template-columns:1.2fr 1.35fr 1fr 1fr 1.1fr}.row span{min-width:0}}@media(max-width:720px){.flow,.fieldgrid{grid-template-columns:1fr}.row span:last-child{grid-column:1/-1}.row{font-size:13px}}
+dialog:has(#studio){width:min(800px,96vw);padding:17px}#studio .layout{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}#paper{background:#e7edf1;display:grid;place-items:center;padding:8px;border-radius:10px;min-height:140px}#paper canvas{max-width:100%;max-height:45vh;box-shadow:0 2px 8px #142d4030}#studio input[type=range]{padding:0;accent-color:#00765e;margin:5px 0 12px}#studio select{width:100%;margin:5px 0 10px}#studio .buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}#studio button{padding:9px 12px}#studio button:disabled{opacity:.48;cursor:default}#studio small{display:block}#studio label{font-size:14px}#studio h2{margin-bottom:3px}
+@media(max-width:620px){#studio .layout{grid-template-columns:1fr;gap:8px}#paper canvas{max-height:27vh}#studio .buttons{position:sticky;bottom:0;background:white;padding-block:6px}}
+</style>
+<link rel=stylesheet href="/desk.css"><script src="/icons.js"></script><div id=chrome></div><header><div class=brand>Transit DZ</div><span id=role>Agence d’Alger</span><div id=exit></div></header>
+<main id=root></main><dialog id=modal></dialog><div id=toast role=status></div>
+<script>
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),icons=()=>lucide.createIcons(),icon=n=>`<i data-lucide="${n}"></i>`,btn=(label,i,action,cls='')=>`<button class="${cls}" onclick="${action}">${icon(i)}${label}</button>`
+let token=location.hash.slice(1),data,id='',filter='',type='',search='',busy=false,timer,previous=''
+onhashchange=()=>location.reload()
+function notify(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4600)}
+async function api(path,body){
+let res=await fetch('/'+path,{method:body?'POST':'GET',headers:{'x-transit':'1','x-link':token,...(body instanceof FormData?{}:{'Content-Type':'application/json'})},body:body instanceof FormData?body:JSON.stringify(body)})
+if(res.status===401){login();throw Error('Session fermée')}
+if(!res.ok)throw Error(await res.text())
+return res.json()}
+onunhandledrejection=e=>notify(e.reason.message)
+function login(){document.body.className='signin';$('chrome').innerHTML='';data=null;$('exit').innerHTML='';$('root').innerHTML=`<form class="login box" onsubmit="event.preventDefault();connect(this)"><div class=loginMark>${brand}</div><small>ESPACE TRANSITAIRE</small><h1>Connexion au bureau</h1><p>Accédez aux dossiers du bureau d’Alger.</p>Code du bureau<input aria-label="Code du bureau" type=password name=password required autocomplete=current-password><button class=green>Se connecter ${icon('arrow-right')}</button></form>`;icons()}
+async function connect(f){await api('login',{password:f.password.value});await refresh()}
+const states=['Incomplet','Anomalie','À contrôler','Validé'],badge=c=>`<span class="badge s${states.indexOf(c.status)}">${c.status}</span>`,count=c=>c.docs.filter(d=>d.file).length,bar=c=>`${count(c)} / ${c.docs.length}<progress value="${count(c)}" max="${c.docs.length}"></progress>`,options=a=>a.map(t=>`<option>${t}</option>`).join(''),route=s=>'c/'+id+'/'+s
+async function refresh(poll=false){
+if(poll&&(!data||busy||$('modal').open))return
+try{let x=await api('data'),str=JSON.stringify(x);if(poll&&(str===previous||$('modal').open))return
+data=x;previous=str;if(token)id=data.cases[0].id
+$('role').textContent=({drop:'Dépôt client',scan:'Scanner mobile',view:'Consultation'})[data.mode]||'Agence d’Alger'
+$('exit').innerHTML=token?'':btn('','log-out',"api('logout',{}).then(()=>location.reload())")
+draw()}catch(e){if(token){$('root').textContent=e.message;data=null}else if(e.message!=='Session fermée')notify(e.message)}}
+let picks={},scope='Actifs'
+const closed=c=>c.step===data.models[c.type].steps.length-1
+const steps=c=>data.models[c.type].steps
+const flags=c=>[...(c.done?[]:c.alerts),...c.deadlines,c.customs==='Bloqué'?'Douane bloquée':''].filter(Boolean)
+function priority(c){
+if(closed(c))return 'Archivé'
+if(c.customs==='Bloqué')return 'Traiter le blocage'
+if(!c.done&&c.alerts.length)return 'Examiner les écarts'
+if(c.deadlines.length)return c.deadlines[0]
+let missing=c.docs.filter(d=>!d.file)
+if(missing.some(d=>!d.office))return 'Relancer le client'
+if(missing.length)return 'Compléter au bureau'
+if(!c.done)return 'Vérifier les pièces'
+return steps(c)[Math.min(steps(c).length-1,Math.max(c.step,2)+1)]}
+const scopes={'Actifs':c=>!closed(c),'À relancer':c=>!closed(c)&&c.docs.some(d=>!d.file&&!d.office),'Alertes':c=>!closed(c)&&flags(c).length,'Archives':closed}
+function statusBox(c){
+let lists=[['Étape du dossier',steps(c),steps(c)[c.step],'step'],['Transport',data.rules.logistics,c.logistics,'transport'],['Douane',data.rules.customs,c.customs,'customs']]
+return `${token||closed(c)?'':`<div class="flex spread" style="margin-bottom:12px"><small>Suivi manuel · les listes enregistrent chaque changement</small>${btn('Mettre à jour le suivi','square-pen','tracking()','green')}</div>`}<div class="box flow">${lists.map(([label,items,value,key])=>`<label><small>${label}</small>${token||closed(c)&&key!=='step'?`<br><b>${value}</b>`:`<select aria-label="${label}" onchange="moveStage('${key}',this.selectedIndex)">${items.map((s,i)=>`<option ${value===s?'selected':''}>${key==='step'?(i+1)+'. ':''}${s}</option>`).join('')}</select>`}</label>`).join('')}</div>${token?'':`<div class=next>${closed(c)?'Archive · changez l’étape pour réouvrir ce dossier':'Prochaine action suggérée · '+esc(priority(c))}</div>`}`}
+async function moveStage(k,i){let c=data.cases.find(x=>x.id===id);if(k==='step'&&i===steps(c).length-1&&!confirm('Clôturer le dossier et désactiver les liens ?'))return draw()
+try{await action(k,i)}catch(e){notify(e.message);draw()}}
+function alerts(c){
+if(token)return ''
+return `${[...c.deadlines,...c.alerts].map(x=>`<div class=warn>${c.done&&c.alerts.includes(x)?'Examiné · ':''}${esc(x)}</div>`).join('')}
+`}
+function addDoc(){popup(`<form onsubmit="event.preventDefault();saveDoc(this)"><h2>Ajouter une pièce</h2>Intitulé<input name=piece required maxlength=90>Responsable<select name=owner><option>Client</option><option>Bureau</option></select><button class=green>Ajouter</button></form>`)}
+async function saveDoc(f){await api(route('extra'),{name:f.piece.value,office:f.owner.value==='Bureau'});$('modal').close();refresh()}
+async function approve(){let c=data.cases.find(c=>c.id===id),reason=c.alerts.length?prompt('Écarts constatés. Justifiez leur acceptation après vérification des originaux.'):''
+if(reason===null)return;await api(route('approve'),{reason});refresh()}
+function recommend(){
+let f=$('modal').querySelector('form'),r=data.rules.categories[f.category?.value]||[]
+for(let x of f.querySelectorAll('[name=extra]')){
+let suggest=r.includes(x.value)||x.value==='Attestation d’assurance'&&/^(CIF|CIP)\b/i.test(f.incoterm.value)
+if(!x.dataset.manual)x.checked=suggest
+x.parentElement.classList.toggle('note',suggest)}}
+
+function popup(html){$('modal').innerHTML=`<div class="flex spread"><b>Transit DZ</b>${btn('','x',"$('modal').close()")}</div><hr>`+html;$('modal').showModal();$('modal').scrollTop=0;$('modal').querySelector('button')?.setAttribute('aria-label','Fermer');icons()}
+function createCase(){popup(`<form onsubmit="event.preventDefault();newCase(this)"><h2>Nouveau dossier</h2>Client<input name=client maxlength=60 required>Responsable<input name=agent maxlength=60>Opération<select name=type onchange="config()">${options(data.types)}</select><div id=configBox></div>Port ou point de passage<input name=port value=Alger maxlength=45 required><button class=green>Créer le dossier</button></form>`);config()}
+function config(){
+let t=$('modal').querySelector('[name=type]').value,m=data.models[t]
+$('configBox').innerHTML=`${t==='Import véhicule'?'<p>Occasion · particulier résident · art. 8 du décret 23-74</p>':''}Transport<select name=mode>${options(m.modes)}</select>
+Régime<select name=regime>${options(data.rules.regimes.filter((x,i)=>t==='Export'?i!==0:i!==1))}</select>
+${t==='Import véhicule'?'':`Catégorie<select name=category onchange="recommend()">${options(Object.keys(data.rules.categories))}</select>Incoterm et lieu<input name=incoterm placeholder="CIF Alger" oninput="recommend()"><small>Les pièces suggérées en vert restent à confirmer selon le produit et la destination.</small>`}<p></p>
+${m.options.length?'<b>Pièces à ajouter selon le produit</b>':''}
+${m.options.map(o=>`<label style="display:block;margin:8px 0"><input style="display:inline;width:auto;margin:0 8px 0 0" type=checkbox onchange="this.dataset.manual=1" name=extra value="${o}">${o}</label>`).join('')}<p></p>`}
+async function newCase(f){id=await api('create',{...Object.fromEntries(new FormData(f)),options:new FormData(f).getAll('extra')});$('modal').close();scope="Actifs";picks={};filter=type=search='';refresh()}
+async function action(op,index){if(['owner'].includes(op)&&!confirm('Le changement de responsable révoque les liens du dossier. Continuer ?'))return;if(op==='request'&&!confirm('Retirer la pièce du dossier actif et rouvrir le dépôt ?'))return;await api(route(op),{index});notify(op==='revoke'?'Tous les liens du dossier sont désactivés.':'Dossier mis à jour');refresh()}
+async function share(mode,only){let {url,qr}=await api(route('share'),{mode})
+let c=data.cases.find(c=>c.id===id),pending=c.docs.filter((d,i)=>!d.office&&!d.file&&(only===undefined||i===only)).map(d=>'– '+d.name+(d.requestNote?' · '+d.requestNote:'')).join('\n')
+let message='Bonjour, pour le dossier '+c.id+', merci de transmettre les pièces indiquées via ce lien valable 24 h.\n'+pending+'\n'+url
+popup(`<h2>${{drop:'Dépôt des pièces',scan:'Scanner avec le téléphone',view:'Suivi en lecture seule'}[mode]}</h2><p>Même Wi-Fi privé · Valable ${mode==='scan'?'10 minutes':'24 heures'} · Données fictives uniquement</p><img src="${qr}">${mode==='drop'&&pending?`<textarea style="width:100%;font:inherit" rows="6" id=msg>${esc(message)}</textarea>${btn('Copier la relance','copy',"$('msg').select();document.execCommand('copy');this.textContent='Copié'")}`:''}<input readonly id=url value="${url}"><div class=flex>${btn('Copier le lien','copy',"$('url').select();this.textContent=document.execCommand('copy')?'Copié':'Copiez la sélection'",'green')}<a target=_blank href="/#${url.split('#')[1]}">Tester ici</a></div>`)}
+async function saveInfo(f){try{await api(route('info'),Object.fromEntries(new FormData(f)));$('modal').close();await refresh();notify('Fiche enregistrée')}catch(e){alert(e.message)}}
+function infoPanel(c){
+if(token||!Object.keys(c.fields||{}).length)return ''
+let v=c.info||{}
+return `<h2>Fiche interne</h2><p>${esc([v.agent,v.category,v.regime,v.product,v.origin,v.dest,v.incoterm].filter(Boolean).join(' · ')||'Opérateur, banque et marchandise')}</p>
+${v.structure==='Bureau de liaison'?'<p class=warn>Vérifier qui porte juridiquement l’opération commerciale.</p>':''}
+${v.usage==='Revente en l’état'?'<p class=warn>Faire vérifier les conditions d’actionnariat et le code d’activité.</p>':''}
+${c.type==='Import véhicule'?'':c.type==='Export'?'<p>Vérifier la destination et les autorisations auprès du guichet unique. Revoir les anciens modèles adressés à ALGEX.</p>':'<p>Vérifier les autorisations et l’homologation avant commande.</p>'}
+${btn('Modifier la fiche','pencil','editInfo()')}<hr>`}
+function changeOwner(i){action('owner',i)}
+async function exempt(i){let reason=prompt('Les liens seront révoqués. Pourquoi cette pièce ne s’applique-t-elle pas ?');if(!reason?.trim())return;await api(route('exempt'),{index:i,reason});refresh()}
+function pick(i,cam){
+const input=document.createElement('input');input.type='file';input.accept=cam?'image/*':'image/jpeg,image/png,image/webp,application/pdf';if(cam)input.setAttribute('capture','environment')
+input.onchange=()=>{if(input.files[0])editDocument(input.files[0],i,false)}
+input.click()}
+async function rework(i){
+let r=await fetch('/'+route('file/'+i))
+if(!r.ok)return notify('Document indisponible. Rechargez le dossier.')
+const blob=await r.blob(),d=data.cases.find(x=>x.id===id).docs[i]
+editDocument(new File([blob],d.name+d.file.slice(d.file.lastIndexOf('.')),{type:blob.type}),i,true)}
+async function uploadDocument(file,i){
+if(file.size>12582912)throw Error('Limite de 12 Mo par envoi. Réduisez la qualité.')
+let form=new FormData();form.append('index',i);form.append('file',file);busy=true
+try{await api(route('upload'),form);notify('Pièce enregistrée');await refresh()}finally{busy=false}}
+function tracking(){
+let c=data.cases.find(x=>x.id===id)
+const list=(key,items)=>`<select name="${key}">${items.map(x=>`<option ${c[key]===x?'selected':''}>${x}</option>`).join('')}</select>`
+popup(`<h2>Mettre à jour le suivi</h2><p>${esc(c.client)} · ${c.id}</p><form onsubmit="event.preventDefault();saveTracking(this)"><label>Transport${list('logistics',data.rules.logistics)}</label><label>Douane${list('customs',data.rules.customs)}</label><label>Note interne facultative<input name=comment maxlength=200 placeholder="Ex. Arrivée confirmée par le transporteur"></label><p>Les statuts sont visibles par le client. La note reste au bureau.</p><button class=green>Enregistrer le suivi</button></form>`)}
+async function saveTracking(f){
+await api(route('tracking'),Object.fromEntries(new FormData(f)));$('modal').close();await refresh();notify('Suivi enregistré · historique mis à jour')}
+window.addEventListener('DOMContentLoaded',()=>{refresh();setInterval(()=>refresh(true),3000)})
+</script><script src="/writer.js"></script><script src="/assistant.js"></script><script src="/desk.js"></script><script src="/editor.js"></script></html>
