@@ -22,8 +22,8 @@ const PHRASES = {
   colis: ['NO OF PIECES', 'NO OF PIECES RCP', 'PIECES RCP', 'NUMBER OF PIECES', 'NO PIECES', 'MORCEAUX', 'CARTONS', 'CARTON', 'CTNS', 'CTN', 'PKGS', 'PACKAGES', 'NO OF PACKAGES', 'NUMBER OF PACKAGES', 'NOMBRE DE COLIS', 'NOMBRE DES COLIS', 'NBRE DE COLIS', 'NB COLIS', 'COLIS', 'QTE COLIS', 'TOTAL PACKAGES', 'TOTAL NO OF PIECES', 'NOMBRE TOTAL DE COLIS', 'عدد الطرود'],
   'quantité': ['QTY', 'QUANTITY', 'QUANTITE', 'QTE', 'PCS', 'PIECES'],
   prix: ['UNIT PRICE', 'PRIX UNITAIRE', 'PU', 'P U', 'PRICE', 'PRIX'],
-  brut: ['GW', 'G W', 'GROSS WEIGHT', 'GROSS WT', 'POIDS BRUT', 'POIDS BRUT TOTAL', 'TOTAL GROSS WEIGHT', 'WEIGHT', 'POIDS', 'TOTAL WEIGHT', 'POIDS TOTAL', 'الوزن الإجمالي'],
-  net: ['NW', 'N W', 'NET WEIGHT', 'NET WT', 'POIDS NET', 'POIDS NET TOTAL', 'TOTAL NET WEIGHT', 'الوزن الصافي'],
+  brut: ['GW', 'G W', 'GROSS WEIGHT', 'GROSS WT', 'POIDS BRUT', 'POIDS BRUT TOTAL', 'TOTAL GROSS WEIGHT', 'WEIGHT', 'POIDS', 'TOTAL WEIGHT', 'POIDS TOTAL', 'GROSS', 'الوزن الإجمالي'],
+  net: ['NW', 'N W', 'NET WEIGHT', 'NET WT', 'POIDS NET', 'POIDS NET TOTAL', 'TOTAL NET WEIGHT', 'NET', 'الوزن الصافي'],
   montant: ['AMOUNT', 'TOTAL AMOUNT', 'MONTANT', 'MONTANT TOTAL', 'VALUE', 'VALEUR', 'TOTAL PRICE', 'PRIX TOTAL', 'TOTAL VALUE', 'GRAND TOTAL', 'NET A PAYER', 'TOTAL CIF', 'TOTAL FOB', 'TOTAL CFR', 'TOTAL CPT', 'TOTAL CIP', 'TOTAL DAP', 'TOTAL DDP', 'TOTAL FCA', 'TOTAL EXW'],
   notify: ['NOTIFY PARTY', 'NOTIFY', 'PARTIE A NOTIFIER', 'NOTIFY ADDRESS'],
   conteneur: ['CONTAINER', 'CONTAINER NO', 'CONTAINER NO SEAL', 'CONTAINER SEAL', 'CONTENEUR', 'NO CONTENEUR', 'CONTAINER NO SEAL NO MARKS AND NUMBERS'],
@@ -38,35 +38,44 @@ const NUMERIC = new Set(['colis', 'quantité', 'prix', 'brut', 'net', 'montant',
 const EXTRA = new Set(['soustotal', 'fret', 'assurance'])
 const TOTAL = /^(TOTAL|TOTAUX|GRAND TOTAL|TOTAL GENERAL)\b/
 // Texte de formulaire pris pour une valeur : libellé d'un autre champ, consigne d'impression, case vide
-const FORM = /^(?:\d{1,2}\s+)?(?:DATE|INVOICE DATE|DATE OF ISSUE|BOOKING|ACCOUNTING|VOLUME|PLEASE|S\.?V\.?P|EXPORT REF|REFERENCES?\b|SIGNATURE|STAMP|CACHET|MARKS|MARQUES|PLACE (?:AND|OF)|LIEU|ISSUED|NOT NEGOTIABLE|HANDLING|AGENT|CARRIER|TRANSPORTEUR|METHOD|MODE D.EMBALLAGE|NATURE|SAID TO CONTAIN|N\/?A$|NIL$|-+$)|\((?:NAME|NOM)\b|\bNAME\b.*\bADDRESS\b|\bNOM\b.*\bADRESSE\b/
+const FORM = /^(?:\d{1,2}\s+)?(?:DATE|INVOICE DATE|DATE OF ISSUE|BOOKING|ACCOUNTING|VOLUME|PLEASE|S\.?V\.?P|EXPORT REF|REFERENCES?\b|SIGNATURE|STAMP|CACHET|PAYMENT|TERMS OF PAYMENT|PAIEMENT|REGLEMENT|MARKS|MARQUES|PLACE (?:AND|OF)|LIEU|ISSUED|NOT NEGOTIABLE|HANDLING|AGENT|CARRIER|TRANSPORTEUR|METHOD|MODE D.EMBALLAGE|NATURE|SAID TO CONTAIN|N\/?A$|NIL$|-+$)|\((?:NAME|NOM)\b|\bNAME\b.*\bADDRESS\b|\bNOM\b.*\bADRESSE\b/
 // en-tête de colonne sans chiffre (« Montant en DA », « Unit price USD ») : jamais une valeur
 const HEAD = /^(?:MONTANT|AMOUNT|PRIX|PRICE|UNIT|QUANTIT|QTY|QTE|DESIGNATION|DESCRIPTION|TOTAL|POIDS|WEIGHT)\b[^\d]*$/
-const formish = s => { const t = plain(s).trim(); return FORM.test(t) || HEAD.test(t) }
+// libellé bilingue (« Date / Datum ») : il suffit qu'une des deux langues soit un libellé de formulaire
+const formish = s => { const t = plain(s).trim(); return [t, ...t.split(/\s*\/\s*/).filter(x => x.length > 2)].some(x => FORM.test(x) || HEAD.test(x)) }
 // Normalise un libellé : n° de case en tête (« 7 »), parenthèses, unités et devises en fin, ponctuation.
 function normLabel(t) {
   let unit = ''
   let s = plain(clean(t)).replace(/N°|NO\./g, 'NO ').replace(/#/g, 'NO ').replace(/[’']/g, '')
   s = s.replace(/\(([^)]*)\)/g, (_, u) => { if (/^(KGS?|LBS?|T|M3|CBM|USD|EUR|DZD|PCS)$/.test(u.trim())) unit = u.trim(); return ' ' })
-  s = s.replace(/^\d{1,2}\s+(?=\D)/, '').replace(/[.,:;*]+/g, ' ').replace(/\s+/g, ' ').trim()
+  s = s.replace(/^\d{1,2}[.)]?\s+(?=\D)/, '').replace(/[.,:;*]+/g, ' ').replace(/\s+/g, ' ').trim()
   s = s.replace(/\s+(?:(?:IN|EN)\s+)?(KGS?|KILOS|USD|EUR|DZD|HT|TTC|M3|CBM|20\d\d)$/, (_, u) => { if (/^KG|KILOS/.test(u)) unit = 'KG'; return '' }).trim()
   return { s, unit }
+}
+// une seule faute de frappe (lettre remplacée, ajoutée ou manquante) : « NO CF PACKAGES » pour « NO OF PACKAGES »
+function oneEdit(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return a === b
+  let i = 0; while (i < a.length && a[i] === b[i]) i++
+  return a.slice(i + (a.length >= b.length ? 1 : 0)) === b.slice(i + (b.length >= a.length ? 1 : 0))
 }
 function labelOf(t) {
   const { s, unit } = normLabel(t)
   if (!s || s.length > 70 || /\d{3,}/.test(s)) return null
-  const parts = [s, ...s.split(/\s+\/\s+/).map(x => x.trim()).filter(x => x && x !== s)]
+  // libellés bilingues « Client / Customer », souvent lus « Client/ Customer » par l'OCR ; « B/L » reste entier
+  const parts = [s, ...s.split(/\s*\/\s*/).map(x => x.trim()).filter(x => x.length > 2 && x !== s)]
   for (const p of parts) if (INDEX.has(p)) return { key: INDEX.get(p), unit }
   // tolérance aux fautes d'OCR : « NOMBRE DE COLS », « POIDS BRUT TOTAI »
   for (const p of parts) {
     if (p.length < 5) continue
     let best = null
-    for (const [ph, key] of ALL) if (Math.abs(ph.length - p.length) <= 3) { const sc = jaro(p, ph); if (sc >= .93 && (!best || sc > best.sc)) best = { key, sc } }
+    for (const [ph, key] of ALL) if (Math.abs(ph.length - p.length) <= 3) { const sc = jaro(p, ph); if ((sc >= .93 || p.length >= 8 && oneEdit(p, ph)) && (!best || sc > best.sc)) best = { key, sc } }
     if (best) return { key: best.key, unit, fuzzy: true }
   }
   return null
 }
 // Nombre au format libre : « 18 400.000 », « 83,800.00 », « 1.234,50 », « 1 000 ».
 function num(t) {
+  if (/\d[^\d\s]*[^\d\s.,'’][^\d\s]*\d/.test(String(t).replace(/^\D+|\D+$/g, ''))) return null // « 7,%00,00 » : chiffres mêlés de symboles, illisible
   const m = String(t).match(/\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/)
   if (!m) return null
   let s = m[0].replace(/ /g, '')
@@ -97,7 +106,7 @@ function line(key, value, unit) {
     return { colis: 'COLIS : ', 'quantité': 'QUANTITE : ', montant: 'MONTANT : ' }[key] + Math.round(n * 100) / 100
   }
   if (key === 'transport' && !/\d/.test(v)) return null
-  if (key === 'produit') { v = v.replace(/^\d[\d,. ]*\s*(?:[A-Z]+\s+)?SAID TO CONTAIN:?\s*/i, '').replace(/\bSAID TO CONTAIN:?/i, '').trim(); if ((v.match(/\p{L}/gu) || []).length < 3) return null }
+  if (key === 'produit') { v = v.replace(/^\d[\d,. ]*\s*(?:[A-Z]+\s+)?SAID TO CONTAIN:?\s*/i, '').replace(/\bSAID TO CONTAIN:?/i, '').replace(/^(?:CARTONS?|CTNS?|PACKAGES?|PKGS|PALLETS?|PALETTES?|COLIS|BAGS?|SACS?|FARDEAUX)\b[\s:,-]*/i, '').trim(); if ((v.match(/\p{L}/gu) || []).length < 3) return null }
   return ({ notify: 'NOTIFY : ', client: 'CLIENT : ', fournisseur: 'FOURNISSEUR : ', produit: 'PRODUIT : ', transport: 'BL : ', 'départ': 'DEPART : ', 'arrivée': 'ARRIVEE : ', facture: 'FACTURE : ', origine: 'ORIGINE : ', tarif: 'POSITION TARIFAIRE : ', Incoterm: '', devise: '', conteneur: '' }[key] ?? '') + v
 }
 function read(cells) {
@@ -108,13 +117,36 @@ function read(cells) {
   rows.forEach((r, i) => {
     const labels = r.cells.filter(c => c.l)
     if (!labels.length) return
-    const bound = c => { const k = r.cells.indexOf(c), p = r.cells[k - 1], n = r.cells[k + 1]; return [p ? (p.x1 + c.x0) / 2 : 0, n ? (c.x1 + n.x0) / 2 : 1] }
-    const cellIn = (b, [l, rr]) => b?.cells.find(c => { const xc = (c.x0 + c.x1) / 2; return xc >= l && xc <= rr && !c.l && !TOTAL.test(plain(c.t)) && !formish(c.t) })
+    const header = isHeader(r)
+    // en-tête de tableau : une colonne va du début de son titre au début du titre suivant, et une valeur appartient à la
+    // dernière colonne commencée avant son bord droit (chiffres alignés à droite sous un titre aligné à gauche) ;
+    // ailleurs, par son centre
+    const bound = c => { const k = r.cells.indexOf(c), p = r.cells[k - 1], n = r.cells[k + 1]
+      return header ? [c.x0, n ? n.x0 : 1, 1] : [p ? (p.x1 + c.x0) / 2 : 0, n ? (c.x1 + n.x0) / 2 : 1, 0] }
+    // sous un en-tête, une cellule OCR peut couvrir deux colonnes (un nombre collé au texte voisin une fois la bordure effacée) :
+    // on n'en garde que les mots dont le bord droit tombe dans la colonne
+    const part = (c, l, rr) => { const ws = (c.words || []).filter(w => w.x1 - .004 >= l && w.x1 - .004 < rr); return ws.length && ws.length < (c.words || []).length ? { ...c, t: clean(ws.map(w => w.t).join(' ')), x0: ws[0].x0, x1: ws.at(-1).x1, words: ws } : null }
+    const cellIn = (b, [l, rr, edge]) => {
+      const ok = c => c && c.t && !c.l && !TOTAL.test(plain(c.t)) && !formish(c.t)
+      const hit = b?.cells.find(c => { const xc = edge ? c.x1 - .004 : (c.x0 + c.x1) / 2; return xc >= l && (edge ? xc < rr : xc <= rr) && ok(c) })
+      if (hit || !edge || !b) return hit
+      for (const c of b.cells) { const s = part(c, l, rr); if (ok(s)) return s }
+    }
     // lignes sous l'en-tête, jusqu'au prochain en-tête
     const below = []
     for (const b of rows.slice(i + 1, i + 30)) { if (b.y0 - r.y1 > .35 || isHeader(b)) break; below.push(b) }
-    const header = isHeader(r)
-    const total = header ? below.find(b => b.cells.some(c => TOTAL.test(plain(c.t)) && !EXTRA.has(c.l?.key))) : null
+    let total = header ? below.find(b => b.cells.some(c => TOTAL.test(plain(c.t)) && !EXTRA.has(c.l?.key))) : null
+    // mot « TOTAL » perdu à la lecture : la dernière ligne est le total si, dans une colonne de chiffres complète,
+    // elle vaut exactement la somme des lignes au-dessus
+    if (header && !total) {
+      for (const c of labels) {
+        if (!NUMERIC.has(c.l.key) || EXTRA.has(c.l.key)) continue
+        const bd = bound(c), col = below.map(b => [b, num(cellIn(b, bd)?.t ?? '')]).filter(([, v]) => v != null)
+        if (col.length < 3) continue
+        const [last, v] = col.at(-1), sum = col.slice(0, -1).reduce((a, [, x]) => a + x, 0)
+        if (v > 0 && Math.abs(sum - v) <= Math.max(.5, v * .001)) { total = last; break }
+      }
+    }
     const stop = below.findIndex(b => b === total || b.cells.some(c => EXTRA.has(c.l?.key)))
     const data = below.slice(0, stop < 0 ? below.length : stop).filter(b => !b.cells.every(c => c.l))
     const near = below.filter(b => b.y0 - r.y1 < .07)
@@ -124,7 +156,7 @@ function read(cells) {
       let hit = null
       // libellé à gauche, valeur à droite (« TOTAL CIF USD | 54,529.00 », « Sub-total FOB | 51,524.00 »)
       const k = r.cells.indexOf(c), right = r.cells[k + 1]
-      if (!header && right && !right.l && !formish(right.t)) hit = right
+      if (!header && right && !right.l && !formish(right.t) && (!NUMERIC.has(key) || /^\s*\d/.test(right.t) && num(right.t) != null)) hit = right
       else if (NUMERIC.has(key) && header && data.filter(b => num(cellIn(b, bd)?.t ?? '') != null).length >= 2) hit = total ? cellIn(total, bd) : null // vrai tableau : seule la ligne TOTAL compte
       else hit = (NUMERIC.has(key) && total ? [total] : near).map(b => cellIn(b, bd)).find(Boolean)
       if (!hit) continue
@@ -132,6 +164,8 @@ function read(cells) {
       const text = line(key, hit.t, c.l.unit)
       if (text) out.push({ text, key, box: [Math.min(c.x0, hit.x0), c.y0, Math.max(c.x1, hit.x1), hit.y1], label: c.t + ' → ' + hit.t })
     }
+    // désignation lue dans un tableau de plusieurs lignes : ce n'est que la première, le contrôle en tient compte
+    if (header && cols.produit && data.length >= 2) amounts.lignes = Math.max(amounts.lignes || 0, data.length)
     // lignes de facture : quantité × prix = montant (colonne « Total » d'un tableau = montant)
     if (header) {
       const tcol = r.cells.find(c => !c.l && /^TOTAL\b/.test(normLabel(c.t).s))
@@ -139,7 +173,7 @@ function read(cells) {
       if (acol && qcol && data.length >= 2)
         for (const b of data) {
           const a = num(cellIn(b, acol)?.t ?? ''), q = num(cellIn(b, qcol)?.t ?? ''), p = cols.prix && num(cellIn(b, cols.prix)?.t ?? '')
-          if (a != null) items.push({ q, p, a, text: b.cells.map(c => c.t).join(' ').slice(0, 120) })
+          if (a != null && q != null) items.push({ q, p, a, text: b.cells.map(c => c.t).join(' ').slice(0, 120) }) // sans quantité : sous-total, pas une ligne
         }
     }
   })

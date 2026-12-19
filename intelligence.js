@@ -20,7 +20,7 @@ client:/^(?:CLIENT|IMPORTATEUR|CONSIGNEE|BUYER|ACHETEUR|DESTINATAIRE|المست�
 notify:/^(?:NOTIFY(?: PARTY)?|PARTIE A NOTIFIER)\s*[:\-]\s*(.+)/,
 fournisseur:/^(?:FOURNISSEUR|SUPPLIER|SELLER|VENDEUR|SHIPPER ?\/ ?EXPORTER|SHIPPER|EXPORTER|EXPORTATEUR|EXPEDITEUR|BENEFICIARY|المورد)\s*[:\-]\s*(.+)/,
 produit:/^(?:MARCHANDISE|PRODUIT|GOODS|DESCRIPTION OF GOODS|البضاعة)\s*[:\-]\s*(.+)/,
-origine:/^(?:ORIGINE|PAYS D.ORIGINE|COUNTRY OF ORIGIN|ORIGIN|بلد المنشأ)\s*[:\-]\s*(.+)/,
+origine:/^(?:ORIGINE|PAYS D.ORIGINE|COUNTRY OF ORIGIN|ORIGIN|بلد المنشأ)\s*[:\-]\s*([^.;]+)/,
 destination:/^(?:DESTINATION|PAYS DE DESTINATION|COUNTRY OF DESTINATION)\s*[:\-]\s*(.+)/,
 transport:/^(?:(?:B\/L|BL|AWB|CMR|BILL OF LADING)(?:\s*(?:NO\.?|N°|NUMBER))?\s*[:#-]\s*([\w/-]+)|(?:AIR WAYBILL|AWB|LTA)\b.*?\b(\d{3}[- ]\d{8})\b)/,
 départ:/^(?:PORT OF LOADING|PORT DE DEPART|DEPART|POL)\s*[:\-]\s*(.+)/,
@@ -63,7 +63,8 @@ let value=(m[1]??m[2]).trim().slice(0,120)
 if(k==='montant'){if(AFTER.test(s.slice(m.index+m[0].length)))continue;value=number(value)}
 if(k==='tarif')value=value.replace(/[^\d]/g,'').slice(0,10)
 if(value!==''&&value!=null&&!Number.isNaN(value))vals[k]=value}
-if(vals.VIN&&/^\d+$/.test(vals.VIN))delete vals.VIN
+// un VIN mêle lettres et chiffres (certains libellés font aussi 17 lettres) et commence par des lettres (code constructeur)
+if(vals.VIN&&(/^\d+$/.test(vals.VIN)||(vals.VIN.match(/\d/g)||[]).length<4||!/^[A-Z]/.test(vals.VIN)))delete vals.VIN
 for(let [k,re] of [['brut',/(?:POIDS BRUT|GROSS WEIGHT|GROSS WT|\bGW\b)/],['net',/(?:POIDS NET|NET WEIGHT|NET WT|\bNW\b)/]]){
 let match=s.match(re)
 if(!match)continue
@@ -73,9 +74,9 @@ if(Number.isFinite(n))vals[k]=+(n*factor).toFixed(4)}
 }
 let q=s.match(/^(COLIS|PACKAGES|CARTONS|NOMBRE DE COLIS|QUANTITE|QUANTITY|QTY)\s*[:=-]?\s*(\d[\d .,]*)$/)
 if(q)vals[/^Q/.test(q[1])?'quantité':'colis']=Number(q[2].replace(/\D/g,''))
-// B/L : « 603 SAID TO CONTAIN » / « 603 STC » = nombre de colis déclaré par le chargeur
+// B/L : « <n> SAID TO CONTAIN » / « <n> STC » = nombre de colis déclaré par le chargeur
 if(!q&&vals.colis==null){let stc=s.match(/(?:^|[^\d.,])(\d{1,3}(?:,\d{3})*|\d+)\s*(?:\p{L}+\s+)?(?:SAID TO CONTAIN|\bSTC\b)/u);if(stc)vals.colis=Number(stc[1].replace(/\D/g,''))}
-{let u=s.match(PKG);if(u&&!q)vals.colis=Number(u[1].replace(/\D/g,''))} // « 630 CARTONS 8,120 KGS » : le nombre AVANT l'unité
+{let u=s.match(PKG);if(u&&!q)vals.colis=Number(u[1].replace(/\D/g,''))} // « <n> CARTONS <poids> KGS » : le nombre AVANT l'unité
 // n° de lettre de transport aérien au format IATA : 999-5512 7734 ou 999-55127734
 if(!vals.transport){let a=s.match(/\b(\d{3}-\d{4} ?\d{4})\b/);if(a)vals.transport=a[1]}
 // ligne de facture « 500 x 180 USD = 90 000 »
@@ -92,8 +93,8 @@ function cellsOf(l,w,h){
 let out=[],lh=l.bbox.y1-l.bbox.y0
 for(let wd of l.words||[]){if(wd.confidence<45||(/[\u0600-\u06FF]/.test(wd.text)&&wd.confidence<75&&wd.text.length<=4))continue
 let last=out.at(-1),x0=wd.bbox.x0/w
-if(last&&wd.bbox.x0-last.px<lh*1.1){last.t+=' '+wd.text;last.x1=wd.bbox.x1/w;last.px=wd.bbox.x1}
-else out.push({t:wd.text,x0,x1:wd.bbox.x1/w,y0:l.bbox.y0/h,y1:l.bbox.y1/h,px:wd.bbox.x1})}
+if(last&&wd.bbox.x0-last.px<lh*1.1){last.t+=' '+wd.text;last.x1=wd.bbox.x1/w;last.px=wd.bbox.x1;last.words.push({t:wd.text,x0,x1:wd.bbox.x1/w})}
+else out.push({t:wd.text,x0,x1:wd.bbox.x1/w,y0:l.bbox.y0/h,y1:l.bbox.y1/h,px:wd.bbox.x1,words:[{t:wd.text,x0,x1:wd.bbox.x1/w}]})}
 out.forEach(c=>{c.t=c.t.replace(/(\d[.,])\s+(?=\d)/g,'$1')})
 return out.length?out:[{t:l.text,x0:l.bbox.x0/w,x1:l.bbox.x1/w,y0:l.bbox.y0/h,y1:l.bbox.y1/h}]}
 // Préparation d'un scan avant OCR : agrandit vers ~300 dpi, aplanit l'éclairage (ombres, papier teinté),
@@ -102,13 +103,19 @@ async function prepare(png){
 const m=await sharp(png).metadata(),width=m.width<2200?2400:Math.min(m.width,3000)
 const {data,info}=await sharp(png).greyscale().resize({width}).raw().toBuffer({resolveWithObject:true})
 const w=info.width,h=info.height,bg=await sharp(data,{raw:{width:w,height:h,channels:1}}).blur(30).raw().toBuffer(),out=Buffer.alloc(w*h)
-for(let i=0;i<out.length;i++)out[i]=Math.min(255,data[i]*255/Math.max(1,bg[i]))<185?0:255
-const minH=Math.round(w*.035),minV=Math.round(h*.025),kill=new Uint8Array(w*h)
-for(let y=0;y<h;y++){let run=0;for(let x=0;x<=w;x++){if(x<w&&!out[y*w+x])run++;else{if(run>=minH)for(let k=x-run;k<x;k++)kill[y*w+k]=1;run=0}}}
-for(let x=0;x<w;x++){let run=0;for(let y=0;y<=h;y++){if(y<h&&!out[y*w+x])run++;else{if(run>=minV)for(let k=y-run;k<y;k++)kill[k*w+x]=1;run=0}}}
+// les traits de tableau sont cherchés avec un seuil plus clair que le texte : un cadre rouge ou rose (LTA, CMR)
+// échappe sinon à l'effacement et l'OCR lit son bord comme un « 1 » collé au chiffre
+const ink=new Uint8Array(w*h)
+for(let i=0;i<out.length;i++){const v=Math.min(255,data[i]*255/Math.max(1,bg[i]));out[i]=v<185?0:255;ink[i]=v<220?1:0}
+// seuils à l'échelle d'une page A4 : sur une photo courte et large, h*2,5 % effaçait les jambages des grosses lettres
+const minH=Math.round(w*.035),minV=Math.round(Math.max(h*.025,w*.035)),kill=new Uint8Array(w*h)
+for(let y=0;y<h;y++){let run=0;for(let x=0;x<=w;x++){if(x<w&&ink[y*w+x])run++;else{if(run>=minH)for(let k=x-run;k<x;k++)kill[y*w+k]=1;run=0}}}
+for(let x=0;x<w;x++){let run=0;for(let y=0;y<=h;y++){if(y<h&&ink[y*w+x])run++;else{if(run>=minV)for(let k=y-run;k<y;k++)kill[k*w+x]=1;run=0}}}
 let killed=0;for(let i=0;i<kill.length;i++)if(kill[i]){out[i]=255;killed++}
 // page sans tableau (photo d'une liste simple) : la binarisation abîme plus qu'elle n'aide → traitement léger
-if(killed<w*h*.004)return sharp(data,{raw:{width:w,height:h,channels:1}}).normalize().png().toBuffer()
+// (éclairage aplani puis grain du papier filtré ; « normalize » amplifiait ce grain et bloquait l'OCR une minute)
+if(killed<w*h*.004){const flat=Buffer.alloc(w*h);for(let i=0;i<flat.length;i++)flat[i]=Math.min(255,data[i]*255/Math.max(1,bg[i]))
+return sharp(flat,{raw:{width:w,height:h,channels:1}}).median(3).png().toBuffer()}
 return sharp(out,{raw:{width:w,height:h,channels:1}}).png().toBuffer()}
 // Libellé mal lu par l'OCR dans une ligne « Libellé : valeur » (« Potds brut : … ») → libellé canonique
 const CANON={client:'CLIENT',fournisseur:'FOURNISSEUR',produit:'PRODUIT',brut:'POIDS BRUT',net:'POIDS NET',colis:'COLIS',montant:'MONTANT',conteneur:'CONTENEUR',origine:'ORIGINE',Incoterm:'INCOTERM',transport:'BL',facture:'FACTURE',tarif:'POSITION TARIFAIRE','départ':'DEPART','arrivée':'ARRIVEE',notify:'NOTIFY'}
@@ -162,11 +169,14 @@ const doc=await open(buf),pages=[]
 try{
 if(doc.n>max)throw Error('Limite dépassée · 40 pages par lot')
 let text="";for(let page=1;page<=doc.n;page++){
-let rows=doc.native?await doc.native(page):[],confidence=null
+let rows=doc.native?await doc.native(page):[],confidence=null,scanned=null
 // Une page scannée porte souvent un peu de texte (titre, tampon, n° de page) : on lance l’OCR sous 150 caractères
 let nativeText=rows.map(x=>x.text).join('').trim()
 if(nativeText.length<150){
-let png=await prepare(await doc.image(page,3300)),{width:w,height:h}=await sharp(png).metadata(),result=await ocr(png)
+let png=scanned=await prepare(await doc.image(page,3300)),{width:w,height:h}=await sharp(png).metadata(),result=await ocr(png)
+// lecture médiocre après préparation : la préparation a pu abîmer l'image (photo atypique) ; relire l'image brute, garder la meilleure
+if(result.confidence<70){const raw=await sharp(await doc.image(page,3300)).greyscale().png().toBuffer(),r2=await ocr(raw)
+if(r2.confidence>result.confidence+5){result=r2;png=scanned=raw;({width:w,height:h}=await sharp(raw).metadata())}}
 let lines=(result.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({text:(l.words?.length?l.words.filter(wd=>!(wd.confidence<45||(/[\u0600-\u06FF]/.test(wd.text)&&wd.confidence<75&&wd.text.length<=4))).map(wd=>wd.text).join(' '):l.text).trim().replace(/(\d[.,])\s+(?=\d)/g,'$1'),confidence:l.confidence,box:[l.bbox.x0/w,l.bbox.y0/h,l.bbox.x1/w,l.bbox.y1/h],cells:cellsOf(l,w,h)}))
 if(!rows.length||lines.map(l=>l.text).join('').length>nativeText.length){rows=lines;confidence=result.confidence}}
 let values={},evidence={},warnings=[],kind='',chars=0,extra={items:[],words:{}}
@@ -182,6 +192,9 @@ if(key.startsWith('_'))continue
 if(key in values){if(values[key]!==v)warnings.push('Plusieurs valeurs · '+key);continue}
 values[key]=v;evidence[key]={box:row.box,confidence:row.confidence,line:row.text.slice(0,160)}
 if(row.confidence!=null&&row.confidence<72)warnings.push('Lecture incertaine · '+key)}}
+// gros titre (« FACTURE / INVOICE ») souvent ignoré par l'OCR à pleine échelle : relire le haut de page réduit de moitié
+if(!kind&&scanned&&confidence!=null){const m=await sharp(scanned).metadata(),top=await sharp(scanned).extract({left:0,top:0,width:m.width,height:Math.round(m.height*.3)}).resize(Math.round(m.width/2)).png().toBuffer()
+const head=await ocr(top);for(const l of (head.text||'').split('\n')){if(kind)break;kind=classify(l)}}
 // lecture par position : cases (libellé au-dessus), colonnes de tableau, ligne TOTAL
 let grid=L.read(rows.flatMap(r=>r.cells||[{t:r.text,x0:r.box[0],y0:r.box[1],x1:r.box[2],y1:r.box[3]}]))
 for(let row of grid.lines)for(let [key,v] of Object.entries(parse(row.text))){
@@ -201,7 +214,7 @@ if(!chars||confidence!=null&&confidence<55)warnings.push('Page blanche ou peu li
 pages.push({page,kind,values,evidence,confidence,chars,extra,warnings:[...new Set(warnings)]})}
 // un document lisible où rien ne ressemble à une pièce de transit est signalé, pas interprété
 const KEYS=['client','fournisseur','colis','brut','net','montant','conteneur','transport','facture','Incoterm','NIF']
-const VOCAB=/\b(?:CONSIGNEE|SHIPPER|NOTIFY|EXPEDITEUR|DESTINATAIRE|INCOTERMS?|FOB|CIF|CFR|CPT|CIP|EXW|FCA|DAP|DDP|KGS?|CARTONS?|CTNS|COLIS|PACKAGES?|PALLETS?|PALETTES|CONTAINER|CONTENEUR|PORT OF|INVOICE|FACTURE|PROFORMA|GROSS|POIDS BRUT|AWB|AIRPORT|AEROPORT|BILL OF LADING|CONNAISSEMENT|HS CODE|PACKING|COLISAGE|CMR|ORIGIN|ORIGINE)\b/g
+const VOCAB=/\b(?:CONSIGNEE|SHIPPER|NOTIFY|EXPEDITEUR|DESTINATAIRE|INCOTERMS?|FOB|CIF|CFR|CPT|CIP|EXW|FCA|DAP|DDP|KGS?|CARTONS?|CTNS|COLIS|PACKAGES?|PALLETS?|PALETTES|CONTAINER|CONTENEUR|PORT OF|INVOICE|FACTURE|PROFORMA|GROSS|POIDS BRUT|AWB|AIRPORT|AEROPORT|BILL OF LADING|CONNAISSEMENT|HS CODE|PACKING|COLISAGE|CMR|ORIGIN|ORIGINE|PHYTOSANITAIRES?|PHYTOSANITARY|SANITAIRES?|SANITARY|CONFORMITE|CONFORMITY|CERTIFICATE|CERTIFICAT|AUTORISATION|IMPORTATEUR|EXPORTATEUR|IMPORTER|EXPORTER|MARCHANDISES?|GOODS)\b/g
 if(pages.length&&pages.every(p=>!p.kind)&&pages.reduce((a,p)=>a+p.chars,0)>300&&pages.flatMap(p=>KEYS.filter(k=>p.values[k]!=null)).length<2&&(norm(text).match(VOCAB)||[]).length<3)
 pages[0].warnings.push(pages.some(p=>p.confidence!=null&&p.confidence<70)?'Scan peu lisible · aucune donnée de transit lue · rescanner ou vérifier la pièce':'Document non reconnu · aucune donnée de transit trouvée (facture, colisage, transport) · vérifier la pièce')
 return {pages,ext:doc.ext,hash:hash(buf)}

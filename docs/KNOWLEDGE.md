@@ -9,7 +9,7 @@ Cette section prévaut sur les anciennes matrices, conservées comme repères co
 - Contrôles sur champs reconnus en français ou en anglais, en particulier colis, quantité, poids brut et net en kg ou tonnes, devise, conteneur, NIF, Incoterm et VIN. Comparer uniquement des ensembles comparables. Les libellés atypiques, les chiffres ambigus et les envois fractionnés peuvent donner des erreurs. Les anciennes pièces sans données extraites nécessitent un nouvel import pour ce contrôle. Les doublons stricts sont repérés dans le dossier après traitement. Ni vérification d’authenticité, ni validation réglementaire.
 - Compléments documentaires — [SINO, route Chine–Algérie](https://www.sino-shipping.com/fr/fret-chine-algerie/), [ICC, CIF et CIP](https://academy.iccwbo.org/incoterms/article/incoterms-2020-cip-or-cif/), [Douanes, export](https://douane.gov.dz/IMG/pdf/fr_guide_de_l_exportateur_2024_fr.pdf#page=6). Les formalités bancaires et les justificatifs d’origine dépendent du dossier. La déclaration export et les autorisations sont à confirmer selon le régime.
 
-# Transit DZ • Référentiel des dossiers algériens
+# Transit • Référentiel des dossiers algériens
 Version du 17 décembre 2026 • Aide de travail pour le transitaire et l’équipe de développement
 
 ## Comparaison des guides
@@ -31,7 +31,7 @@ Sources de travail
 
 ## Matrice de collecte
 
-Les étapes sont des repères internes. Le rôle désigne qui verse la pièce dans Transit DZ, pas son émetteur légal. Le transitaire peut toujours déposer une pièce reçue au guichet. Les modèles commerciaux sont des exemples à valider par le bureau avant utilisation réelle.
+Les étapes sont des repères internes. Le rôle désigne qui verse la pièce dans Transit, pas son émetteur légal. Le transitaire peut toujours déposer une pièce reçue au guichet. Les modèles commerciaux sont des exemples à valider par le bureau avant utilisation réelle.
 
 ### Import de marchandises • U, S1, S2, S3
 
@@ -74,7 +74,7 @@ Le modèle vise uniquement le cas de l’article 8. Il ne couvre ni un concessio
 
 [Guide consulté](https://www.upgrowth.dz/import-export-guide). La copie transmise porte la date du 23 octobre 2026 et s’arrête aux documents export. La page publique affiche le 24 octobre. Les éléments ci-dessous incluent les blocs qui suivent cet extrait. Les liens annexes constituent des pistes de vérification, sans audit individuel de chaque article.
 
-| Entrée du sommaire | Utilisation dans Transit DZ |
+| Entrée du sommaire | Utilisation dans Transit |
 |---|---|
 | Import | Six repères dans la matrice. Le guide associe l’Organisme algérien de l’importation au décret 25-233. Aucune transmission à une administration depuis le MVP. |
 | Export | Cinq repères. Le guide rattache le guichet unique à l’Organisme algérien des exportations (25-234) et la dissolution d’ALGEX au 25-235. Contrôler les destinataires des courriers réutilisés. |

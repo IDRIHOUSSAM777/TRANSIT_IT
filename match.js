@@ -8,7 +8,7 @@ function tokens(s) {
   const t = plain(s).replace(/\b([A-Z])\.(?=[A-Z]\.?)/g, '$1').replace(/\./g, '').replace(/[^\p{L}\d]+/gu, ' ').trim()
   return t.split(' ').filter(w => w && !noise.has(w))
 }
-// Arabe → squelette latin (consonnes seulement), pour rapprocher « حضنة » de « HODNA ».
+// Arabe → squelette latin (consonnes seulement), pour rapprocher un nom écrit en arabe de sa transcription latine.
 const ar = { 'ا': '', 'أ': '', 'إ': '', 'آ': '', 'ء': '', 'ئ': 'Y', 'ؤ': 'W', 'ب': 'B', 'ت': 'T', 'ث': 'T', 'ج': 'J', 'ح': 'H', 'خ': 'K', 'د': 'D', 'ذ': 'D', 'ر': 'R', 'ز': 'Z', 'س': 'S', 'ش': 'C', 'ص': 'S', 'ض': 'D', 'ط': 'T', 'ظ': 'D', 'ع': '', 'غ': 'G', 'ف': 'F', 'ق': 'K', 'ك': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N', 'ه': 'H', 'ة': '', 'و': '', 'ي': '', 'ى': '' }
 const skel = w => /[؀-ۿ]/.test(w)
   ? [...w.replace(/^ال/, '')].map(c => ar[c] ?? '').join('').replace(/(.)\1+/g, '$1')

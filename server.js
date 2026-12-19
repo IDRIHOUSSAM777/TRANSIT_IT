@@ -3,7 +3,9 @@ const fs=require('fs'),express=require('express'),app=express(),random=()=>requi
 const origin=process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL
 const port=Number(process.env.PORT || 3847)
 const hosted=Boolean(origin)
-if (hosted && (new URL(origin).protocol!=='https:' || new URL(origin).origin!==origin || !(process.env.ADMIN_CODE?.length>=16))) {
+// mode démo : le bureau s'ouvre sans code (DEMO_OPEN=1). À n'utiliser qu'avec des données fictives.
+const open=process.env.DEMO_OPEN==='1'
+if (hosted && (new URL(origin).protocol!=='https:' || new URL(origin).origin!==origin || !(open||process.env.ADMIN_CODE?.length>=16))) {
   throw new Error('URL HTTPS sans barre finale et code bureau de 16 caractères minimum requis')
 }
 if (process.env.RENDER && !hosted) throw new Error('URL publique manquante')
@@ -43,7 +45,7 @@ r.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Typ
 if(q.method==='POST'&&q.headers['x-transit']!=='1')return r.sendStatus(403)
 q.bureau=hosted ? true : ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(q.ip)&&['localhost','127.0.0.1'].includes(q.hostname)
 q.sid=q.headers.cookie?.match(/sid=(\w+)/)?.[1]
-q.admin=q.bureau&&sessions.get(q.sid)>Date.now()
+q.admin=q.bureau&&(open||sessions.get(q.sid)>Date.now())
 q.token=q.headers['x-link']
 if(q.token){q.admin=false;let l=db.links[q.token];if(!l||!(l.exp>Date.now()))return r.status(410).send('Lien expiré ou révoqué');q.link=l}
 next()})
@@ -51,13 +53,16 @@ app.get('/',(q,r)=>r.sendFile(__dirname+'/index.html'))
 for(const [url,file] of Object.entries({'/pdf.mjs':'pdfjs-dist/legacy/build/pdf.min.mjs','/pdf.worker.mjs':'pdfjs-dist/legacy/build/pdf.worker.min.mjs','/writer.js':'pdf-lib/dist/pdf-lib.min.js'}))app.get(url,(q,r)=>r.sendFile(__dirname+'/node_modules/'+file))
 app.use('/fonts',express.static(__dirname+'/node_modules/pdfjs-dist/standard_fonts'))
 app.get('/desk.js',(q,r)=>r.sendFile(__dirname+'/desk.js'))
+for(const f of ['transit-mark.png','favicon.png','apple-touch-icon.png','transit-wordmark-navy.png','transit-wordmark-white.png','transit-poster.png','transit-poster.pdf','transit-deck.pdf','deck-cover.jpg','deck-app.jpg'])app.get('/brand/'+f,(q,r)=>r.sendFile(__dirname+'/brand/'+f))
+// Présentation publique (pitch deck + affiche) : accessible sans connexion
+app.get('/presentation',(q,r)=>r.sendFile(__dirname+'/presentation.html'))
 app.get('/desk.css',(q,r)=>r.sendFile(__dirname+'/desk.css'))
 app.get('/manrope.woff2',(q,r)=>r.sendFile(__dirname+'/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'))
 app.get('/assistant.js',(q,r)=>r.sendFile(__dirname+'/assistant.js'))
 app.get('/assistant.css',(q,r)=>r.sendFile(__dirname+'/assistant.css'))
 app.get('/editor.js',(q,r)=>r.sendFile(__dirname+'/editor.js'))
 app.get('/icons.js',(q,r)=>r.sendFile(__dirname+'/node_modules/lucide/dist/umd/lucide.min.js'))
-app.post('/login',(q,r)=>{if(!q.bureau||q.body?.password!==(hosted?process.env.ADMIN_CODE:db.pwd))return r.status(403).send('Accès refusé. Vérifiez le code du bureau.')
+app.post('/login',(q,r)=>{if(!q.bureau||!open&&q.body?.password!==(hosted?process.env.ADMIN_CODE:db.pwd))return r.status(403).send('Accès refusé. Vérifiez le code du bureau.')
 let id=random();sessions.set(id,Date.now()+28800000);r.cookie('sid',id,{secure:hosted,httpOnly:true,sameSite:'strict'}).json(true)})
 app.post('/logout',(q,r)=>{sessions.delete(q.sid);r.json(true)})
 app.use((q,r,next)=>q.admin||q.link?next():r.sendStatus(401))
@@ -144,4 +149,4 @@ log(c,d.name+' · '+(q.link?.mode==='drop'?'dépôt client':'bureau')+' · '+Mat
 app.get('/c/:id/file/:i',(q,r)=>{let d=q.c.docs[Number(q.params.i)];if(!q.admin||!d?.file)return r.sendStatus(403);r.download(__dirname+'/private/'+d.file,d.name.replaceAll('/','-')+require('path').extname(d.file))})
 app.get('/c/:id/zip',(q,r)=>{if(!q.admin)return r.sendStatus(403);let z=require('archiver')('zip');r.attachment(q.c.id+'.zip');z.pipe(r);q.c.docs.forEach(d=>{if(d.file)z.file('private/'+d.file,{name:d.name.replaceAll('/','-')+require('path').extname(d.file)})});z.finalize()})
 app.use((e,q,r,n)=>{console.error(e.message);r.status(400).send('Lecture impossible. Essayez un PDF non protégé, JPG ou PNG de moins de 12 Mo.')})
-app.listen(port,process.env.BIND_ADDRESS || '0.0.0.0',()=>console.log(hosted ? origin : 'http://localhost:'+port+' · Code bureau '+db.pwd+' · Wi-Fi '+ip()))
+app.listen(port,process.env.BIND_ADDRESS || '0.0.0.0',()=>console.log((hosted ? origin : 'http://localhost:'+port+(open?'':' · Code bureau '+db.pwd)+' · Wi-Fi '+ip())+(open?' · mode démo : bureau ouvert sans code':'')))

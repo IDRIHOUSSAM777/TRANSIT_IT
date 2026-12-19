@@ -1,4 +1,4 @@
-# Transit DZ
+# Transit
 ## Platform
 Application web locale en français. Le transitaire utilise le bureau sur ordinateur et le scanner par QR sur téléphone. Les clients ont une vue mobile du suivi ou du dépôt.
 ## Travail quotidien

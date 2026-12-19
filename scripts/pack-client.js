@@ -1,9 +1,9 @@
-// Génère le pack de test client : node pack-client.js
+// Génère le pack de test client (depuis la racine du projet) : node scripts/pack-client.js
 // Tous les noms, numéros et montants sont fictifs.
 const PDF=require('pdfkit'),fs=require('fs'),path=require('path')
 const {createCanvas}=require('@napi-rs/canvas')
 const root='Exemples/Pack client/'
-const ink='#16324a',accent='#0f6b57',muted='#6b7a86'
+const ink='#0a1f3e',accent='#0268c8',muted='#6b7a86'
 
 function out(file){fs.mkdirSync(path.dirname(root+file),{recursive:true});return root+file}
 
@@ -23,7 +23,7 @@ function pdf(file,pages){
     doc.fillColor(ink).font('Helvetica').fontSize(12)
     for(const l of p.lines||[]){if(l==='')doc.moveDown(.4);else doc.text(l,56).moveDown(.35)}
     if(p.table)table(doc,p.table)
-    doc.page.margins.bottom=0;doc.font('Helvetica').fontSize(8).fillColor(muted).text('Document généré pour la démonstration Transit DZ. Aucune valeur commerciale, bancaire ou douanière.',56,790,{width:483,align:'center'})
+    doc.page.margins.bottom=0;doc.font('Helvetica').fontSize(8).fillColor(muted).text('Document généré pour la démonstration Transit. Aucune valeur commerciale, bancaire ou douanière.',56,790,{width:483,align:'center'})
   }
   doc.end()
 }
@@ -146,7 +146,7 @@ function scan(file,title,lines,{angle=-1.2,jpg}={}){
   doc.pipe(fs.createWriteStream(out('00 - Guide de test.pdf')))
   const h=t=>doc.moveDown(.8).font('Helvetica-Bold').fontSize(14).fillColor(accent).text(t).moveDown(.3).font('Helvetica').fontSize(10.5).fillColor(ink)
   const li=t=>doc.text('•  '+t,{indent:0,paragraphGap:3})
-  doc.font('Helvetica-Bold').fontSize(24).fillColor(ink).text('Transit DZ — Guide de test')
+  doc.font('Helvetica-Bold').fontSize(24).fillColor(ink).text('Transit — Guide de test')
   doc.font('Helvetica').fontSize(11).fillColor(muted).text('Version de démonstration. Tous les documents de ce pack sont fictifs.').moveDown()
   h('Avant de commencer')
   li('Ouvrez le lien de démonstration communiqué et saisissez le code bureau.')

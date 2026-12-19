@@ -1,7 +1,7 @@
 let view='Accueil',pane='Aperçu',oldId='',libraryQuery='',filterOpen=false
 const navItems=[['Accueil','layout-dashboard','Vue d’ensemble'],['Dossiers','folders'],['Clients','users'],['Documents','files'],['Tâches','list-checks','Tâches et alertes'],['Archives','archive']]
-const mark=`<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 7 20 1l17 6-17 6z" fill="#83d4c3"/><path d="M3 11l14 5v21L3 30z" fill="#37a492"/><path d="M21 16l16-5v7l-9 3v13l-7 3z" fill="#c4e9e1"/></svg>`
-const brand=`<div class=brand>${mark}Transit<span>DZ</span></div>`
+const mark=`<img class=mark src="/brand/transit-mark.png" alt="" width=40 height=40>`
+const brand=`<div class=brand aria-label="Transit">${mark}<span class=wm>Trans<span class=it><span class=i>I</span>T</span></span></div>`
 const initials=s=>esc(s.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())
 const avatar=c=>`<span class="avatar">${initials(c.client)}</span>`
 const activeCases=()=>data.cases.filter(scopes.Actifs)
@@ -17,7 +17,7 @@ $('chrome').innerHTML=`<nav id=side>${brand}<small>ESPACE DE TRAVAIL</small>${na
 <small>OUTILS</small>
 <button onclick="newAnalysis()">${icon('scan-text')}Analyse intelligente</button>
 <button onclick="scannerList()">${icon('scan-line')}Scanner mobile</button>
-<div class=sidefoot><button onclick="helpDesk()">${icon('circle-help')}Guide rapide</button><div class=account><span class=avatar>BA</span><div><b>Bureau d’Alger</b><small>Transitaire</small></div><button title="Déconnexion" aria-label="Déconnexion" onclick="api('logout',{}).then(()=>location.reload())">${icon('log-out')}</button></div></div></nav>
+<div class=sidefoot><button onclick="window.open('/presentation','_blank','noopener')">${icon('presentation')}Présentation</button><button onclick="helpDesk()">${icon('circle-help')}Guide rapide</button><div class=account><span class=avatar>BA</span><div><b>Bureau d’Alger</b><small>Transitaire</small></div><button title="Déconnexion" aria-label="Déconnexion" onclick="api('logout',{}).then(()=>location.reload())">${icon('log-out')}</button></div></div></nav>
 <button class=veil aria-label="Fermer le menu" onclick="document.body.classList.remove('menuOpen')"></button>
 <div class=toolbar><button class=burger aria-label=Menu onclick="document.body.classList.toggle('menuOpen')">${icon('menu')}</button><button class=universal onclick="findAll()">${icon('search')}<span>Rechercher un dossier, un client, un document…</span><kbd>⌘ K</kbd></button>
 <div class=toolright><span class=local><i></i>Bureau local</span><button title="Tâches et alertes" aria-label="Tâches et alertes" onclick="nav('Tâches')">${icon('bell')}${n?'<i class="'+(activeCases().some(c=>flags(c).length)?'urgent':'')+'"></i>':''}</button></div></div>`}

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: transitdz
+    name: transit
     runtime: node
     plan: free
     buildCommand: npm ci

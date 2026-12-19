@@ -31,7 +31,7 @@ return {currency:['Devise'],quantity:['Quantité'],invoice:['Référence facture
 }
 function extract(raw){
 const s=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),o={}
-const patterns={colis:/(?:NOMBRE DE COLIS|NB[. ]*COLIS|COLIS|PACKAGES|CARTONS|NUMBER OF PACKAGES)\s*[:=-]?\s*(\d+)/,quantité:/(?:QUANTITE|QUANTITY|QTY)\s*[:=-]?\s*(\d+)/,brut:/(?:POIDS BRUT|GROSS WEIGHT)\s*(?:\(KG\))?\s*[:=-]?\s*([\d., ]+)\s*(KGS?|TONNES?|T)\b/,net:/(?:POIDS NET|NET WEIGHT)\s*(?:\(KG\))?\s*[:=-]?\s*([\d., ]+)\s*(KGS?|TONNES?|T)\b/,NIF:/\bNIF\s*[:=-]?\s*(\d{8,20})/,conteneur:/\b([A-Z]{3}[UJZ]\d{7})\b/,Incoterm:/\b(CIF|CIP|FOB|FCA|DAP|DDP|CFR|CPT|EXW|FAS|DPU)\b/,devise:/\b(EUR|USD|CNY|DZD|GBP)\b/}
+const patterns={colis:/(?:NOMBRE DE COLIS|NB[. ]*COLIS|COLIS|PACKAGES|CARTONS|NUMBER OF PACKAGES)\s*[:=-]?\s*(\d+)/,quantité:/(?:QUANTITE|QUANTITY|QTY)\s*[:=-]?\s*(\d+)/,brut:/(?:POIDS BRUT|GROSS WEIGHT)\s*(?:\(KG\))?\s*[:=-]?\s*([\d., ]+)\s*(KGS?|TONNES?|T)\b/,net:/(?:POIDS NET|NET WEIGHT)\s*(?:\(KG\))?\s*[:=-]?\s*([\d., ]+)\s*(KGS?|TONNES?|T)\b/,NIF:/\bNIF\s*[:=-]?\s*(\d{8,20})/,conteneur:/\b([A-Z]{3}[UJZ]\d{7})\b/,Incoterm:/(?<!(?:SUB[- ]?TOTAL|SOUS[- ]?TOTAL|VALUE|VALEUR)\s*)\b(CIF|CIP|FOB|FCA|DAP|DDP|CFR|CPT|EXW|FAS|DPU)\b/,devise:/\b(EUR|USD|CNY|DZD|GBP)\b/}
 for(let [k,re] of Object.entries(patterns)){let m=s.match(re);if(!m)continue
 if(m[2]){let val=Number(m[1].replaceAll(' ','').replace(',','.'));if(Number.isFinite(val))o[k]=val*(m[2][0]==='T'?1000:1)}
 else o[k]=m[1]}
@@ -62,17 +62,25 @@ if(r.verdict==='different')add('critical','Client à vérifier · '+d.name+' · 
 else if(r.verdict==='probable')add('check','Client probablement identique, écrit autrement · '+d.name+' · '+party+' ≈ '+c.client+' · à confirmer',{alias:[party,c.client]})}
 if(vals.NIF&&v.nif&&vals.NIF!==v.nif)add('critical','NIF différent · '+d.name)
 if(d.warnings?.length)add('check',d.name+' · '+d.warnings.join(' · '))
-if(+vals.net>+vals.brut)add('critical','Poids net supérieur au brut · '+d.name)
+// net > brut sur une même pièce : erreur de la pièce ou lecture fautive ; on le signale et on écarte ces poids des comparaisons
+if(+vals.net>+vals.brut){add('critical','Poids net supérieur au brut · '+d.name+' · '+fmt(vals.net)+' kg contre '+fmt(vals.brut)+' kg · erreur sur la pièce ou lecture à vérifier');vals={...vals};delete vals.brut;delete vals.net}
 if(vals.conteneur&&!validContainer(String(vals.conteneur).toUpperCase()))add('critical','Conteneur '+vals.conteneur+' · clé de contrôle ISO 6346 fausse · '+d.name)
 // arithmétique de la facture
 let w=d.extra?.words||{}
 if(w.montant&&vals.montant&&Math.abs(w.montant-vals.montant)>1)add('critical','Montant en lettres ('+fmt(w.montant)+') différent du montant en chiffres ('+fmt(vals.montant)+') · '+d.name)
 if(w.colis&&vals.colis&&w.colis!==+vals.colis)add('critical','Colis en lettres ('+fmt(w.colis)+') différent des colis en chiffres ('+fmt(vals.colis)+') · '+d.name)
-let items=(d.extra?.items||[]).filter(x=>x.a!=null),qp=items.filter(x=>x.q&&x.p),good=qp.filter(x=>Math.abs(x.q*x.p-x.a)<=Math.max(1,x.a*.005))
+// prix mal lu par l'OCR (un « 0 » lu « 9 », par exemple) : si montant ÷ quantité donne un prix rond qui ne diffère que d'un caractère,
+// c'est une lecture, pas une erreur de calcul ; un montant sans commune mesure avec quantité × prix est illisible, pas faux
+const oneChar=(a,b)=>a.length===b.length&&[...a].filter((ch,i)=>ch!==b[i]).length===1
+let items=(d.extra?.items||[]).filter(x=>x.a!=null).map(x=>{if(!x.q||!x.p||Math.abs(x.q*x.p-x.a)<=Math.max(1,x.a*.005))return x
+const fix=x.a/x.q;if(Math.abs(fix*100-Math.round(fix*100))<1e-6&&oneChar(fix.toFixed(2),Number(x.p).toFixed(2)))return {...x,p:+fix.toFixed(2),lu:x.p}
+if(x.a<x.q*x.p/5||x.a>x.q*x.p*5)return {...x,illisible:true};return x})
+let unread=items.some(x=>x.illisible);items=items.filter(x=>!x.illisible)
+let qp=items.filter(x=>x.q&&x.p),good=qp.filter(x=>Math.abs(x.q*x.p-x.a)<=Math.max(1,x.a*.005))
 // lignes lues de façon fiable seulement : la majorité doit tomber juste, sinon on s'abstient (lecture, pas fraude)
 let reliable=qp.length>=2&&qp.length>=items.length*.8&&good.length>=qp.length*2/3
 if(reliable)for(let x of items)if(x.q&&x.p&&Math.abs(x.q*x.p-x.a)>Math.max(1,x.a*.005))add('critical','Ligne de facture fausse · '+fmt(x.q)+' × '+fmt(x.p)+' = '+fmt(+(x.q*x.p).toFixed(2))+', pas '+fmt(x.a)+' · '+d.name)
-if(reliable&&vals.montant){let sum=+items.reduce((a,x)=>a+x.a,0).toFixed(2),am=d.extra?.amounts||{},near=x=>x!=null&&Math.abs(sum-x)<=Math.max(1,sum*.005)
+if(reliable&&!unread&&vals.montant){let sum=+items.reduce((a,x)=>a+x.a,0).toFixed(2),am=d.extra?.amounts||{},near=x=>x!=null&&Math.abs(sum-x)<=Math.max(1,sum*.005)
 if(!near(vals.montant)&&!near(am.soustotal)&&!near(vals.montant-(am.fret||0)-(am.assurance||0)))add('critical','Total facture '+fmt(vals.montant)+' ≠ somme des lignes '+fmt(sum)+' · '+d.name)}
 if(vehicle){if(!/^(Facture|Carte grise)/.test(d.name)||!d.vin)continue;(found.VIN??=[]).push([d.name,d.vin,d]);continue}
 let commercial=COMMERCIAL.test(d.name),origin=/^Certificat d.origine/.test(d.name)
@@ -97,6 +105,9 @@ if(k==='produit'){
 let worst=1,pair=null
 for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
 let a=rows[i][2]?.goods,b=rows[j][2]?.goods,sim=A.norm(rows[i][1])===A.norm(rows[j][1])?1:null
+// facture à plusieurs lignes : sa « désignation » n'est que la première ligne ; seule la famille se compare
+const multi=d=>(d?.extra?.items?.length||0)>=2||(d?.extra?.amounts?.lignes||0)>=2
+if(sim==null&&(multi(rows[i][2])||multi(rows[j][2]))){if(a?.family&&b?.family&&a.family!==b.family)sim=.55;else continue}
 if(sim==null&&a?.vec&&b?.vec)sim=cos(a.vec,b.vec)
 // le sens (modèle) et la famille (dictionnaire) se complètent
 if(sim!==1&&a?.family&&b?.family)sim=a.family===b.family?Math.max(sim??0,.85):Math.min(sim??1,.3)

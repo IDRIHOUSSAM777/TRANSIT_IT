@@ -35,7 +35,7 @@ function byWords(text) {
   const t = ' ' + plain(text).replace(/[^\p{L}\d]+/gu, ' ') + ' '
   let best = null
   for (const f of families) {
-    let n = f.words.filter(w => t.includes(' ' + w.trim()) || (/^[؀-ۿ]/.test(w) && t.includes(w))).length
+    let n = f.words.filter(w => t.includes(' ' + w) || (/^[؀-ۿ]/.test(w) && t.includes(w))).length // « CAR  » : mot entier, pas « CARTONS »
     if (n && (!best || n > best.n)) best = { f, n }
   }
   return best ? best.f : null

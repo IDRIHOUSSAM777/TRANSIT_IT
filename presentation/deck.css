@@ -1,0 +1,87 @@
+/* TransIT — palette du logo officiel */
+:root {
+  --navy: #0A1F3E;
+  --navy-2: #0E396C;
+  --navy-card: #112A50;
+  --electric: #0283FA;
+  --blue: #0268C8;
+  --sky: #6FB6FF;
+  --orange: #FA6934;
+  --paper: #F6F8FC;
+  --white: #FCFDFF;
+  --ink: #0D2344;
+  --sub: #4A5B76;
+  --mist: #C3D1E6;
+  --line: #DFE6F0;
+}
+section {
+  font-family: 'Manrope', Arial, sans-serif;
+  box-sizing: border-box;
+  padding: 128px 128px 160px;
+  counter-increment: page;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+section.light { background: var(--paper); color: var(--ink); }
+section.dark { background: var(--navy); color: #F4F7FC; }
+section.white { background: var(--white); color: var(--ink); }
+
+.eyebrow { font-size: 26px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue); margin: 0 0 22px; }
+.dark .eyebrow { color: var(--sky); }
+.title { font-size: 72px; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; margin: 0; }
+.lead { font-size: 32px; line-height: 1.4; font-weight: 500; margin: 0; color: var(--sub); }
+.dark .lead { color: var(--mist); }
+
+/* cartes */
+.card { box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--line); border-radius: 22px; padding: 36px; display: flex; flex-direction: column; gap: 14px; }
+.card.deep { background: var(--navy-card); border: 1px solid #1E3D6B; }
+.card .h3 { font-size: 34px; line-height: 1.2; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+.card .body { font-size: 27px; line-height: 1.4; margin: 0; color: var(--sub); }
+.card.deep .body { color: var(--mist); }
+.ico { width: 64px; height: 64px; border-radius: 16px; background: #E6F1FE; display: flex; align-items: center; justify-content: center; }
+.card.deep .ico { background: #17396A; }
+.ico svg { width: 34px; height: 34px; }
+
+/* pastilles */
+.pill { font-size: 26px; font-weight: 700; margin: 0; padding: 12px 24px; border-radius: 999px; background: #E6F1FE; color: var(--navy); }
+.dark .pill { background: #17396A; color: #F4F7FC; }
+
+/* pied de page */
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; align-items: center; }
+.foot p { font-size: 24px; margin: 0; color: var(--sub); font-weight: 600; }
+.dark .foot p { color: #8FA6C8; }
+.foot .pg:after { content: counter(page) ' / 7'; }
+
+/* chiffres */
+.big { font-size: 140px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; margin: 0; }
+.kpi { font-size: 72px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; margin: 0; color: #FFFFFF; }
+.kpilab { font-size: 26px; line-height: 1.35; margin: 0; color: var(--mist); }
+.note { font-size: 24px; line-height: 1.4; margin: 0; color: var(--sub); }
+.dark .note { color: #8FA6C8; }
+
+/* numéros, étapes, coûts, tableau */
+.card .num, .step .num, .costhead .num { font-size: 26px; font-weight: 800; letter-spacing: 0.1em; margin: 0; color: var(--orange); }
+.card.deep .num { color: var(--sky); }
+.step { display: flex; gap: 22px; align-items: flex-start; padding: 8px 0 0; border-top: 1px solid var(--line); }
+.step .num { width: 52px; flex-shrink: 0; padding-top: 4px; }
+.stepbody { display: flex; flex-direction: column; gap: 4px; }
+.sh { font-size: 30px; line-height: 1.2; font-weight: 800; margin: 0; color: var(--ink); letter-spacing: -0.01em; }
+.sb { font-size: 24px; line-height: 1.38; margin: 0; color: var(--sub); }
+.costhead { display: flex; justify-content: space-between; align-items: center; }
+.card.cost { padding: 40px; }
+.kpi .unit { font-size: 36px; font-weight: 700; letter-spacing: 0; color: var(--mist); }
+.th { font-size: 24px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; color: #8FA6C8; }
+.tc { font-size: 26px; margin: 0; color: var(--mist); white-space: nowrap; }
+.tv { font-size: 26px; font-weight: 800; margin: 0; color: #F4F7FC; text-align: right; white-space: nowrap; }
+
+/* couverture : la photo s'avance lentement */
+.drift { animation: drift 5s cubic-bezier(0.2, 0.6, 0.2, 1) both; }
+@keyframes drift { from { transform: scale(1.08); } }
+
+/* entrée des éléments */
+.rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+.grow { animation: grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(300ms + var(--i, 0) * 140ms); }
+@keyframes grow { from { opacity: 0; transform: translateX(-40px); } }

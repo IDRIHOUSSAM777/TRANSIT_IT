@@ -1,0 +1,21 @@
+{
+  "v": 5,
+  "attachments": {},
+  "createdOnFiles": {
+    "at": "2026-12-18T20:07:57.863Z",
+    "v": 1
+  },
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "TransIT — Pitch deck",
+  "cover": "cover",
+  "order": ["cover", "problem", "solution", "customers", "model", "financials", "close"],
+  "sections": {
+    "s1": {"description": "The pitch: problem, solution and customers.", "start": "cover"},
+    "s2": {"description": "Operating costs and financial indicators for the 25 million DA annual revenue target.", "start": "model"}
+  },
+  "faces": {
+    "manrope": {"family": "Manrope", "href": "https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap"}
+  },
+  "designSystems": []
+}

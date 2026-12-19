@@ -7,7 +7,7 @@ p.fillColor('#145849').fontSize(15).text('ATLAS AUTO   /   DOCUMENT FICTIF').mov
 ;['Identité','Résidence','Bon fonctionnement','Expertise'].forEach(name=>{
 const p=new PDF()
 p.pipe(fs.createWriteStream('Exemples/'+name+'.pdf'))
-p.fontSize(16).text('TRANSIT DZ   /   EXEMPLE FICTIF   /   SANS VALEUR').moveDown(2).fontSize(24).text(name).moveDown().fontSize(16).text('Dossier de démonstration DZ-2403').end()
+p.fontSize(16).text('TRANSIT   /   EXEMPLE FICTIF   /   SANS VALEUR').moveDown(2).fontSize(24).text(name).moveDown().fontSize(16).text('Dossier de démonstration DZ-2403').end()
 })
 fs.mkdirSync('Exemples/Maritime',{recursive:true})
 ;['Facture commerciale','Liste de colisage','BL avec écarts','BL corrigé','Origine','Domiciliation'].forEach((name,i)=>{

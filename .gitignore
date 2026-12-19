@@ -5,3 +5,13 @@ node_modules/
 .DS_Store
 *.traineddata
 .ua/
+# fichiers générés ou locaux
+presentation/deck-print.html
+presentation/poster.html
+tests/benchmark/docs/
+tests/benchmark/results-*.json
+# logo d'origine (faute « TANSIT ») et visuels dont la licence n'est pas confirmée
+brand/source-logo.jpg
+brand/poster-photo.jpg
+brand/transit-poster.png
+brand/transit-poster.pdf

@@ -1,14 +1,17 @@
 {
-  "name": "transitdz",
+  "name": "transit",
   "version": "1.0.0",
-  "description": "",
+  "description": "Transit · prototype de plateforme documentaire pour transitaires algériens",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "benchmark": "node tests/benchmark/run.js",
+    "pack": "node scripts/pack-client.js",
+    "demo": "DEMO_OPEN=1 node server.js"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -31,5 +34,6 @@
   },
   "overrides": {
     "sharp": "$sharp"
-  }
+  },
+  "private": true
 }

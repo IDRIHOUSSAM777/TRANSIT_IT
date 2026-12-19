@@ -1,0 +1,11 @@
+node_modules
+private
+.git
+.env*
+*.log
+.DS_Store
+tests/benchmark/docs
+brand/source-logo.jpg
+brand/poster-photo.jpg
+presentation/deck-print.html
+presentation/poster.html
